@@ -14,7 +14,7 @@ from .sdk import run,sweep,load_project,validate,save_project,open_run,export
 from .render import figure
 from .models import Project
 from .storage import project_hash
-from .export import render_video
+from .exporters import render_video
 
 def default_project():
     return validate({"project_id":"untitled","title":"Untitled optical bench","experiments":[{
@@ -210,8 +210,9 @@ class Studio(QMainWindow):
 
     def redraw(self,*_):
         if self.canvas:
-            self.plotlayout.removeWidget(self.canvas);self.canvas.deleteLater()
-            self.plotlayout.removeWidget(self.nav);self.nav.deleteLater()
+            self.canvas._draw_pending=False
+            self.plotlayout.removeWidget(self.nav);self.nav.hide();self.nav.deleteLater()
+            self.plotlayout.removeWidget(self.canvas);self.canvas.hide();self.canvas.deleteLater()
         if self.result:
             plane=self.plane.currentText() or None
             if self.result.manifest["mode"]=="scalar_wave" and plane not in self.result.arrays:plane=None
@@ -292,7 +293,7 @@ class Studio(QMainWindow):
         if error:self.statusBar().showMessage(error);self.diagnostics.setPlainText(error);return
         if revision!=self.revision:self.statusBar().showMessage("Stale result discarded");return
         if hasattr(result,"manifest"):
-            self.result=result;self.history.append(result);self.runs.addItem(result.manifest["experiment_id"]+" • "+result.manifest["run_id"][:8]);self.runs.setCurrentRow(len(self.history)-1);self.show_result(result)
+            self.result=result;self.history.append(result);self.runs.addItem(result.manifest["experiment_id"]+" • "+result.manifest["run_id"][:8]);self.runs.setCurrentRow(len(self.history)-1)
         else:self.diagnostics.setPlainText(json.dumps(result,indent=2,default=str))
         self.statusBar().showMessage("Operation completed")
 

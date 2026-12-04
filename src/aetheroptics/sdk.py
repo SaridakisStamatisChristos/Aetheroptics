@@ -143,5 +143,5 @@ def convergence(project,experiment_id,output_dir,cancel=None):
     return records
 
 def export(result,format,path,overwrite=False,plane=None):
-    from .export import export_result
+    from .exporters import export_result
     return export_result(result,format,path,overwrite,plane)

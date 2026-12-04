@@ -2,7 +2,7 @@ import shutil
 from pathlib import Path
 import pytest,json
 from aetheroptics import load_project,run
-from aetheroptics.export import render_video
+from aetheroptics.exporters import render_video
 
 @pytest.mark.slow
 def test_real_mp4(tmp_path):

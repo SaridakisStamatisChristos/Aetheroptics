@@ -44,7 +44,7 @@ def main(argv=None):
         elif c=="convergence":out=convergence(load_project(a.project),a.experiment,a.out)
         elif c=="export":out={"path":str(export(open_run(a.run),a.format,a.out,a.overwrite,a.plane))}
         elif c=="render":
-            from .export import render_video
+            from .exporters import render_video
             spec=read_json(a.spec);root=Path(a.spec).parent
             project=load_project(root/spec["project"]);r=run(project,spec.get("experiment"));frames=None
             if "sweep" in spec:
