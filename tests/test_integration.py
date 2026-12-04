@@ -45,7 +45,7 @@ def test_roundtrip_export_and_tamper(tmp_path):
     with pytest.raises(ValueError):rr.field("screen").values.flags.writeable=True
     for fmt in ("csv","json","npz","png","svg"):
         out=tmp_path/("test."+fmt);export(rr,fmt,out);assert out.stat().st_size>100
-        if fmt=="png":assert out.read_bytes()[:8]==b"\\x89PNG\\r\\n\\x1a\\n"
+        if fmt=="png":assert out.read_bytes()[:8]==bytes.fromhex("89504e470d0a1a0a")
         if fmt=="svg":
             import xml.etree.ElementTree as ET
             assert ET.parse(out).getroot().tag.endswith("svg")
