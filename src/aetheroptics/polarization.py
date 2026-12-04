@@ -17,8 +17,12 @@ def jones_matrix(element):
 def stokes(j):
     j=np.asarray(j,dtype=complex)
     if j.shape!=(2,) or not np.isfinite(j).all():raise DomainError("invalid Jones vector")
-    x,y=j;s0=abs(x)**2+abs(y)**2
-    return np.array([s0,abs(x)**2-abs(y)**2,2*(x*y.conjugate()).real,-2*(x*y.conjugate()).imag],float)
+    x,y=j
+    with np.errstate(over="ignore",invalid="ignore"):
+        s0=abs(x)**2+abs(y)**2
+        out=np.array([s0,abs(x)**2-abs(y)**2,2*(x*y.conjugate()).real,-2*(x*y.conjugate()).imag],float)
+    if not np.isfinite(out).all():raise DomainError("Jones power outside numeric range")
+    return out
 
 def apply_jones(j,elements):
     for e in elements:j=jones_matrix(e)@j
@@ -30,12 +34,19 @@ def ellipse(j,count=181):
 
 def run_polarization(scene,cancel=None):
     j=np.array([complex(*z) for z in scene.input])
-    modes=[j] if not scene.unpolarized else [np.array([1.,0.])/np.sqrt(2),np.array([0.,1.])/np.sqrt(2)]
+    modes=[j]
+    if scene.unpolarized:
+        p=stokes(j)[0]
+        modes=[np.array([1.,0.])*np.sqrt(p/2),np.array([0.,1.])*np.sqrt(p/2)]
+    elif scene.ensemble:
+        modes=[np.array([complex(*z) for z in m.vector])*np.sqrt(m.weight) for m in scene.ensemble]
     rows=[]
     for e in (None,*scene.elements):
         if cancel and cancel():raise Cancelled("polarization cancelled")
         if e is not None:modes=[jones_matrix(e)@m for m in modes]
-        s=sum(stokes(m) for m in modes);dop=None if s[0]==0 else float(min(1.,np.linalg.norm(s[1:])/s[0]))
+        s=sum(stokes(m) for m in modes)
+        if not np.isfinite(s).all():raise DomainError("ensemble Stokes outside numeric range")
+        dop=None if s[0]==0 else float(min(1.,np.linalg.norm(s[1:]/s[0])))
         ell=ellipse(modes[0]) if len(modes)==1 else None
         rows.append({"id":"input" if e is None else e.id,"stokes":s.tolist(),"dop":dop,"intensity":float(s[0]),
                      "jones":[[[float(z.real),float(z.imag)] for z in m] for m in modes],

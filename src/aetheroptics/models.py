@@ -229,10 +229,17 @@ class CoherentSource(Model):
     coherence_group: ID="group"
     weight: Nonneg=1.
 
+class Propagation(Model):
+    method: Literal["asm","fresnel","fraunhofer","focal_plane"]="asm"
+    padding_factor: Literal[1,2,4]=1
+    evanescent_policy: Literal["decay","discard"]="decay"
+    sampling_policy: Literal["warn","strict"]="warn"
+
 class Plane(Model):
     id: ID
     kind: Literal["detector","slit","double_slit","circle","annulus","rectangle","amplitude_grating","phase_grating","lens"]
     z_m: Nonneg
+    incoming: Propagation|None=None
     width_m: Pos=.0001
     height_m: Pos=.001
     separation_m: Pos=.0005
@@ -250,12 +257,6 @@ class Plane(Model):
         if self.kind=="lens" and self.focal_m==0:
             raise ValueError("zero focal length")
         return self
-
-class Propagation(Model):
-    method: Literal["asm","fresnel","fraunhofer","focal_plane"]="asm"
-    padding_factor: Literal[1,2,4]=1
-    evanescent_policy: Literal["decay","discard"]="decay"
-    sampling_policy: Literal["warn","strict"]="warn"
 
 class WaveScene(Model):
     id: ID
@@ -281,16 +282,23 @@ class WaveScene(Model):
             raise ValueError("relative phase is not defined between incoherent sources")
         if any(a.z_m>b.z_m for a,b in zip(self.planes,self.planes[1:])):
             raise ValueError("planes must be ordered in z")
-        if self.propagation.method in ("fraunhofer","focal_plane"):
-            last=0.
-            for i,p in enumerate(self.planes):
-                if p.z_m>last and (i!=len(self.planes)-1 or p.kind!="detector"):
-                    raise ValueError("far-field propagation must terminate at detector")
-                last=p.z_m
-        n=self.grid.nx*self.propagation.padding_factor
-        m=self.grid.ny*self.propagation.padding_factor
-        retained=self.grid.nx*self.grid.ny*len(self.planes)
-        if self.propagation.method in ("fraunhofer","focal_plane"):retained+=n*m-self.grid.nx*self.grid.ny
+        last=0.
+        padding=1
+        terminal_padding=1
+        for i,p in enumerate(self.planes):
+            policy=p.incoming or self.propagation
+            if p.z_m>last:
+                padding=max(padding,policy.padding_factor)
+                if policy.method in ("fraunhofer","focal_plane"):
+                    if i!=len(self.planes)-1 or p.kind!="detector":
+                        raise ValueError("far-field propagation must terminate at detector")
+                    terminal_padding=policy.padding_factor
+            elif p.incoming is not None and policy.method in ("fraunhofer","focal_plane"):
+                raise ValueError("far-field propagation requires positive distance")
+            last=p.z_m
+        n=self.grid.nx*padding
+        m=self.grid.ny*padding
+        retained=self.grid.nx*self.grid.ny*(len(self.planes)-1+terminal_padding**2)
         if max(n,m)>2048 or 112*n*m+32*retained+32*self.grid.nx*self.grid.ny*len(self.components)>512*1024**2:
             raise ValueError("estimated working set exceeds resource limit")
         return self
@@ -301,16 +309,24 @@ class JonesElement(Model):
     angle_rad: FiniteFloat=0.
     retardance_rad: FiniteFloat=0.
 
+class JonesMode(Model):
+    id: ID
+    vector: tuple[Vec,Vec]
+    weight: Nonneg=1.
+
 class PolarizationScene(Model):
     id: ID
     mode: Literal["polarization"]="polarization"
     input: tuple[Vec,Vec]=((1.,0.),(0.,0.))
     unpolarized: bool=False
+    ensemble: Annotated[tuple[JonesMode,...],Field(max_length=32)]=()
     elements: Annotated[tuple[JonesElement,...],Field(max_length=512)]=()
     seed: int=42
     @model_validator(mode="after")
     def check(self):
-        unique(self.elements)
+        unique(self.elements);unique(self.ensemble)
+        if self.unpolarized and self.ensemble:
+            raise ValueError("choose unpolarized input or explicit ensemble")
         return self
 
 Experiment=Annotated[Union[RayScene,ParaxialTrain,WaveScene,PolarizationScene],Field(discriminator="mode")]

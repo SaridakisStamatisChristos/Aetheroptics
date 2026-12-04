@@ -143,12 +143,13 @@ def _run_single(scene,materials,cancel=None,progress=None,initial=None):
     for i,p in enumerate(scene.planes):
         if cancel and cancel():raise Cancelled("wave run cancelled")
         diag=None
+        policy=p.incoming or scene.propagation
         if p.z_m>z:
-            u,g,diag=propagate(u,g,scene.source.wavelength_m,n,p.z_m-z,scene.propagation.method,scene.propagation.padding_factor,scene.propagation.evanescent_policy)
+            u,g,diag=propagate(u,g,scene.source.wavelength_m,n,p.z_m-z,policy.method,policy.padding_factor,policy.evanescent_policy)
             warnings.update(diag["warnings"])
         pin=power(u,g);m,w=mask(p,g,lam);warnings.update(w)
         u=apply_mask(u,m,g);pout=power(u,g)
-        if scene.propagation.sampling_policy=="strict" and warnings:raise SamplingError(", ".join(sorted(warnings)))
+        if (scene.propagation.sampling_policy=="strict" or policy.sampling_policy=="strict") and warnings:raise SamplingError(", ".join(sorted(warnings)))
         arrays[p.id]=u.copy()
         planes[p.id]={"grid":g.model_dump(),"z_m":p.z_m,"kind":p.kind,"power":pout,"mask_loss":pin-pout,"propagation":diag,"warnings":w}
         z=p.z_m
@@ -157,7 +158,7 @@ def _run_single(scene,materials,cancel=None,progress=None,initial=None):
             "phase_convention":"exp(-i omega t)","input_power":input_power,"representation":"complex_field","warnings":sorted(warnings),"valid":not warnings},arrays
 
 def run_wave(scene,materials,cancel=None,progress=None):
-    if not scene.components:
+    if not scene.components and scene.composition=="coherent":
         return _run_single(scene,materials,cancel,progress)
     g=scene.grid;n=index(materials[scene.source.medium_id],scene.source.wavelength_m)
     if scene.composition=="coherent":
