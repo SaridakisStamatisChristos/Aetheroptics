@@ -1,0 +1,3 @@
+# Acceptance deepening
+Based on run 47321040574 / job 145000335900 at 699a5ee: Ubuntu 22.04/Python 3.11 passed all 75 tests, including the unchanged failed tests from the prior run, real six-frame MP4, CLI and wheel build. 
+This changeset adds compile-time solid overlap checks, project backup/recovery, detached run manifest integrity, SI conversion, interpolated FWHM/encircled energy, fringe metrics and independent diffraction/reference fixtures. Focal-plane phase now explicitly references front-to-back focal planes (total axial length 2f). Exact-head results of these new tests must be observed before promoting any gate.

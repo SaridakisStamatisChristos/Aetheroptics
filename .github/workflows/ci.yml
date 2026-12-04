@@ -1,0 +1,123 @@
+name: Optical laboratory verification
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, windows-latest]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+      MPLBACKEND: Agg
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Qt prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxcb-shape0 libxcb-randr0 libxcb-xfixes0 libxcb-sync1 libxcb-shm0 libxcb-render0 libxcb-util1 ffmpeg xvfb xauth
+      - name: FFmpeg for Windows
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: Install
+        run: python -m pip install '.[gui,test]'
+      - name: Verify installed commands
+        run: |
+          python -m aetheroptics doctor --json
+          python -m aetheroptics --help
+          python -m aetheroptics schema --out project.schema.json
+          python -m build
+      - name: Scientific, adversarial and desktop verification
+        run: python -m pytest -v
+      - name: Exercise installed command line
+        run: |
+          python -m aetheroptics run examples/double-slit.aopt.json --out outputs/young
+          python -m aetheroptics export outputs/young --format svg --out young.svg
+          python -m aetheroptics export outputs/young --format png --out young.png
+          python -m aetheroptics export outputs/young --format npz --out young.npz
+          python -m aetheroptics inspect outputs/young --json
+      - name: Prepare resolved local wheels
+        run: python tools/wheelhouse.py prepare wheelhouse
+      - name: Native Windows installer from local wheels
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PIP_DISABLE_PIP_VERSION_CHECK='1'
+          ./install.ps1 -Offline -Wheelhouse wheelhouse
+          ./.venv/Scripts/python.exe tools/offline_smoke.py offline-run
+          $env:QT_QPA_PLATFORM='windows'
+          $env:QT_SCALE_FACTOR='1.5'
+          ./.venv/Scripts/python.exe tools/native_smoke.py native-screenshots
+      - name: Native Ubuntu installer from local wheels and network namespace smoke
+        if: runner.os == 'Linux'
+        run: |
+          PIP_DISABLE_PIP_VERSION_CHECK=1 bash ./install.sh --offline wheelhouse
+          sudo unshare -n -- sudo -u "$USER" "$(pwd)/.venv/bin/python" tools/offline_smoke.py offline-run
+          ldd "$(.venv/bin/python -c 'import PySide6,pathlib;print(pathlib.Path(PySide6.__file__).parent/"Qt/plugins/platforms/libqxcb.so")')"
+          xvfb-run -a env QT_DEBUG_PLUGINS=1 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1.5 .venv/bin/python tools/native_smoke.py native-screenshots
+      - name: Environment inventory
+        run: |
+          python -m pip freeze
+          python tools/sbom.py sbom.json
+          python -m pip freeze > resolved-requirements.txt
+      - uses: actions/upload-artifact@v5
+        with:
+          name: optical-evidence-${{ matrix.os }}-${{ matrix.python }}
+          path: |
+            project.schema.json
+            young.svg
+            young.png
+            young.npz
+            outputs/young/manifest.json
+            dist/
+            sbom.json
+            resolved-requirements.txt
+            wheelhouse/lock.json
+            offline-run/manifest.json
+            native-screenshots/
+  release-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MPLBACKEND: Agg
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxcb-shape0 libxcb-randr0 libxcb-xfixes0 libxcb-sync1 libxcb-shm0 libxcb-render0 libxcb-util1 ffmpeg
+      - name: Prepare exact local dependency wheelhouse
+        run: python tools/wheelhouse.py prepare wheelhouse
+      - name: Install using verified local wheels only
+        run: bash ./install.sh --offline wheelhouse
+      - name: Run installed package and inventory
+        run: |
+          ./aether.sh doctor --json
+          .venv/bin/python tools/sbom.py offline-sbom.json
+          ./aether.sh run examples/double-slit.aopt.json --out offline-run
+      - name: Generate and decode all three full-length 1080p films and six reference figures
+        run: .venv/bin/python tools/release_evidence.py release-evidence
+      - name: Measure declared base CPU workloads
+        run: .venv/bin/python benchmarks/run.py --suite base --json benchmark-results.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-media-and-offline-evidence
+          path: |
+            release-evidence/
+            offline-run/manifest.json
+            wheelhouse/lock.json
+            offline-sbom.json
+            benchmark-results.json

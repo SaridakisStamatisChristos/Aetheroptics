@@ -1,0 +1,20 @@
+{
+  "project": "double-slit.aopt.json",
+  "seconds": 10,
+  "fps": 30,
+  "sweep": {
+    "path": [
+      "planes",
+      0,
+      "separation_m"
+    ],
+    "values": [
+      0.00025,
+      0.0003,
+      0.00035,
+      0.0004,
+      0.00045,
+      0.0005
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "airy",
+  "title": "airy",
+  "units": "SI",
+  "experiments": [
+    {
+      "id": "airy",
+      "mode": "scalar_wave",
+      "source": {
+        "kind": "plane",
+        "wavelength_m": 5.5e-7,
+        "medium_id": "vacuum",
+        "normalization": "power_W",
+        "power_W": 1
+      },
+      "grid": {
+        "nx": 256,
+        "ny": 256,
+        "dx_m": 0.000005,
+        "dy_m": 0.000005
+      },
+      "planes": [
+        {
+          "id": "pupil",
+          "z_m": 0,
+          "kind": "circle",
+          "radius_m": 0.0002
+        },
+        {
+          "id": "screen",
+          "kind": "detector",
+          "z_m": 5
+        }
+      ],
+      "propagation": {
+        "method": "fraunhofer",
+        "padding_factor": 2
+      }
+    }
+  ],
+  "materials": [
+    {
+      "kind": "constant",
+      "id": "vacuum",
+      "n": 1
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "telescope",
+  "title": "telescope",
+  "units": "SI",
+  "experiments": [
+    {
+      "id": "telescope",
+      "mode": "paraxial",
+      "steps": [
+        {
+          "kind": "lens",
+          "focal_m": 0.2
+        },
+        {
+          "kind": "space",
+          "distance_m": 0.25
+        },
+        {
+          "kind": "lens",
+          "focal_m": 0.05
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "kind": "constant",
+      "id": "vacuum",
+      "n": 1
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+[
+  {
+    "id": "AO-A1",
+    "status": "PARTIAL",
+    "implementation": "pyproject.toml; capabilities.py; cli.py",
+    "tests": "test_cancellation_and_cli; CI install/build",
+    "remaining": "Six installed/build/native jobs and doctor; dependency-direction test still outstanding.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Six installed/build/native jobs and doctor; dependency-direction test still outstanding."
+    }
+  },
+  {
+    "id": "AO-A2",
+    "status": "PARTIAL",
+    "implementation": "models.py",
+    "tests": "test_validation.py; test_sellmeier_and_table",
+    "remaining": "36 negative parametrizations, strict numbers, unit equivalence, pinned material and round-trip tests; explicit migration failure corpus outstanding.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "36 negative parametrizations, strict numbers, unit equivalence, pinned material and round-trip tests; explicit migration failure corpus outstanding."
+    }
+  },
+  {
+    "id": "AO-A3",
+    "status": "VERIFIED",
+    "implementation": "numeric.py",
+    "tests": "test_direct_dft_and_parseval",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Independent asymmetric direct DFT, inverse, Parseval, rotation, finite-grid tests (test_science, test_validation)."
+    }
+  },
+  {
+    "id": "AO-A4",
+    "status": "PARTIAL",
+    "implementation": "storage.py; sdk.py",
+    "tests": "test_roundtrip_export_and_tamper; test_cancellation_and_cli",
+    "remaining": "Atomic recovery, tamper, stale worker, cancellation, writer exclusion and bounded memory regression verified on 58f9d6c; exhaustive failure injection not established.",
+    "evidence": {
+      "revision": "58f9d6c8ed9cf02a2381e4944a66c5d1d6a03ff1",
+      "run": 47329627149,
+      "scope": "Atomic recovery, tamper, stale worker, cancellation, writer exclusion and bounded memory regression verified on 58f9d6c; exhaustive failure injection not established."
+    }
+  },
+  {
+    "id": "AO-A5",
+    "status": "PARTIAL",
+    "implementation": "sdk.py; cli.py",
+    "tests": "test_straight_trace_and_opl; test_cancellation_and_cli",
+    "remaining": "New CLI/SDK equivalence, non-ASCII path and malformed spec tests pending exact-head execution; full exit code matrix remains.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Installed CLI, SDK, straight OPL, offline runtime, exports; full CLI/SDK equivalence and exit/path matrix not established."
+    }
+  },
+  {
+    "id": "AO-B1",
+    "status": "PARTIAL",
+    "implementation": "rays.py",
+    "tests": "test_geometry; test_geometry_seeded_scalar_oracle",
+    "remaining": "Analytic and seeded scalar intersection reference, overlap rejection; expanded scale/vertex corpus not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Analytic and seeded scalar intersection reference, overlap rejection; expanded scale/vertex corpus not established."
+    }
+  },
+  {
+    "id": "AO-B2",
+    "status": "PARTIAL",
+    "implementation": "rays.py",
+    "tests": "test_snell_fresnel_and_reversal; test_straight_trace_and_opl",
+    "remaining": "Snell reversal, critical ± perturbation, normal/Brewster and OPL; invalid launch-medium coverage remains.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Snell reversal, critical ± perturbation, normal/Brewster and OPL; invalid launch-medium coverage remains."
+    }
+  },
+  {
+    "id": "AO-B3",
+    "status": "VERIFIED",
+    "implementation": "rays.py",
+    "tests": "test_snell_fresnel_and_reversal; test_observe_and_branch_budget",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Fresnel, Brewster/TIR, observing detector and exact branch budget tests."
+    }
+  },
+  {
+    "id": "AO-B4",
+    "status": "PARTIAL",
+    "implementation": "rays.py; examples",
+    "tests": "test_all_examples",
+    "remaining": "13 examples, focus and dispersion tests; independent prism deviation and every palette perturbation not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "13 examples, focus and dispersion tests; independent prism deviation and every palette perturbation not established."
+    }
+  },
+  {
+    "id": "AO-B5",
+    "status": "PARTIAL",
+    "implementation": "paraxial.py",
+    "tests": "test_abcd",
+    "remaining": "Thin-lens conjugates, determinant, afocal telescope tests; external DCC comparison not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Thin-lens conjugates, determinant, afocal telescope tests; external DCC comparison not established."
+    }
+  },
+  {
+    "id": "AO-C1",
+    "status": "VERIFIED",
+    "implementation": "wave.py",
+    "tests": "test_source_masks_and_gaussian",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Gaussian normalization, waist, phase-only passivity, mask refinement, zero signal and gain rejection tests."
+    }
+  },
+  {
+    "id": "AO-C2",
+    "status": "VERIFIED",
+    "implementation": "wave.py",
+    "tests": "test_fraunhofer_direct_asymmetric",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Direct asymmetric Fraunhofer and focal phase oracles, slit/Airy/fringe analytic checks and power scaling."
+    }
+  },
+  {
+    "id": "AO-C3",
+    "status": "PARTIAL",
+    "implementation": "wave.py",
+    "tests": "test_fourier_mode; test_evanescent; test_source_masks_and_gaussian",
+    "remaining": "Fourier mode, zero distance, evanescent, Gaussian and high-angle warning tests; full low-angle cross-method/refinement corpus not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Fourier mode, zero distance, evanescent, Gaussian and high-angle warning tests; full low-angle cross-method/refinement corpus not established."
+    }
+  },
+  {
+    "id": "AO-C4",
+    "status": "VERIFIED",
+    "implementation": "wave.py",
+    "tests": "test_coherence_and_zero",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Coherent/incoherent composition pipeline, phase cancellation, invalid grouping/weights, diffraction fixtures."
+    }
+  },
+  {
+    "id": "AO-C5",
+    "status": "PARTIAL",
+    "implementation": "wave.py; sdk.py",
+    "tests": "test_all_examples",
+    "remaining": "Explicit intervals, strict sampling, convergence interpolation and power ledger; two independent refinement axes and cancellation corpus remain.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Explicit intervals, strict sampling, convergence interpolation and power ledger; two independent refinement axes and cancellation corpus remain."
+    }
+  },
+  {
+    "id": "AO-D1",
+    "status": "VERIFIED",
+    "implementation": "analysis.py",
+    "tests": "test_source_masks_and_gaussian; test_coherence_and_zero",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Measurement contracts, zero signal, circular-pupil MTF and declared PSF gating."
+    }
+  },
+  {
+    "id": "AO-D2",
+    "status": "VERIFIED",
+    "implementation": "polarization.py",
+    "tests": "test_malus; test_jones_conventions",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Malus, retarder unitary, Stokes sign, half-wave, order and zero ellipse tests."
+    }
+  },
+  {
+    "id": "AO-D3",
+    "status": "VERIFIED",
+    "implementation": "polarization.py",
+    "tests": "test_zero_power_and_mixture",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Weighted Jones ensemble, physical cone, orthogonal mixture and crossed polarizer tests."
+    }
+  },
+  {
+    "id": "AO-D4",
+    "status": "PARTIAL",
+    "implementation": "sdk.py",
+    "tests": "test_sweep",
+    "remaining": "Typed sweeps, deterministic schedules, cancellation, analytic sweep; full sampled focal/slit sweep evidence not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Typed sweeps, deterministic schedules, cancellation, analytic sweep; full sampled focal/slit sweep evidence not established."
+    }
+  },
+  {
+    "id": "AO-D5",
+    "status": "PARTIAL",
+    "implementation": "examples/",
+    "tests": "test_all_examples",
+    "remaining": "All 13 examples run and representative native imports; per-example UI and perturbation evidence outstanding.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "All 13 examples run and representative native imports; per-example UI and perturbation evidence outstanding."
+    }
+  },
+  {
+    "id": "AO-E1",
+    "status": "PARTIAL",
+    "implementation": "gui.py",
+    "tests": "test_desktop_edit_undo_run",
+    "remaining": "Baseline native launch passed but Windows constrained high-DPI plots clipped; compact view and actual title-bound assertion added, pending exact-head execution. Full keyboard/dialog lifecycle corpus remains.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Baseline native smoke plus actual visual review identified clipping; see visual-review.md."
+    }
+  },
+  {
+    "id": "AO-E2",
+    "status": "PARTIAL",
+    "implementation": "gui.py; render.py",
+    "tests": "test_desktop_edit_undo_run",
+    "remaining": "Drag/undo, typed lens controls and ray event rendering; ancestry fix pending verification, all palette/zoom/rotation interactions not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Drag/undo, typed lens controls and ray event rendering; ancestry fix pending verification, all palette/zoom/rotation interactions not established."
+    }
+  },
+  {
+    "id": "AO-E3",
+    "status": "PARTIAL",
+    "implementation": "gui.py; render.py",
+    "tests": "test_desktop_edit_undo_run",
+    "remaining": "Wave and polarization native examples and shared array probes; full interactive perturbation/coordinate/log-scale acceptance not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Wave and polarization native examples and shared array probes; full interactive perturbation/coordinate/log-scale acceptance not established."
+    }
+  },
+  {
+    "id": "AO-E4",
+    "status": "PARTIAL",
+    "implementation": "gui.py; sdk.py",
+    "tests": "test_sweep",
+    "remaining": "Pinned comparison, computed timeline, sweep and stale-worker tests; full keyboard, filter and raw CSV parity outstanding.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Pinned comparison, computed timeline, sweep and stale-worker tests; full keyboard, filter and raw CSV parity outstanding."
+    }
+  },
+  {
+    "id": "AO-E5",
+    "status": "PARTIAL",
+    "implementation": "render.py; gui.py; exporters.py",
+    "tests": "test_real_mp4",
+    "remaining": "Actual six PNGs and native screenshots inspected; Windows clipping and low-contrast Airy/fringe review findings; responsive and log-gallery repair pending. Golden tolerances not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Baseline artifacts 15837533913, 15837114878, 15838390596 visually inspected."
+    }
+  },
+  {
+    "id": "AO-F1",
+    "status": "PARTIAL",
+    "implementation": "exporters.py",
+    "tests": "test_roundtrip_export_and_tamper",
+    "remaining": "SVG vector text, CSV, NPZ, manifests and tamper tests; full overwrite/path/provenance matrix and visual review remain.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "SVG vector text, CSV, NPZ, manifests and tamper tests; full overwrite/path/provenance matrix and visual review remain."
+    }
+  },
+  {
+    "id": "AO-F2",
+    "status": "PARTIAL",
+    "implementation": "exporters.py",
+    "tests": "test_real_mp4",
+    "remaining": "All three 1080p films encoded and decoded; full cancellation, per-frame provenance and intended visual-change review remain.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "All three 1080p films encoded and decoded; full cancellation, per-frame provenance and intended visual-change review remain."
+    }
+  },
+  {
+    "id": "AO-F3",
+    "status": "PARTIAL",
+    "implementation": "install.sh; install.ps1; ci.yml",
+    "tests": "CI install/build",
+    "remaining": "Six native hashed-wheel installs, Linux network namespace and Windows socket audit; Windows OS-level network-denial and complete path/uninstall review not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Six native hashed-wheel installs, Linux network namespace and Windows socket audit; Windows OS-level network-denial and complete path/uninstall review not established."
+    }
+  },
+  {
+    "id": "AO-F4",
+    "status": "PARTIAL",
+    "implementation": "exchange.py",
+    "tests": "test_roundtrip_export_and_tamper",
+    "remaining": "Neutral exchange, intensity grid, path escape tests; every sibling standalone fixture and CLI parity not established.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Neutral exchange, intensity grid, path escape tests; every sibling standalone fixture and CLI parity not established."
+    }
+  },
+  {
+    "id": "AO-F5",
+    "status": "PARTIAL",
+    "implementation": "docs/evidence; ci.yml",
+    "tests": "full matrix",
+    "remaining": "First consolidation revision green, all W1–W7 measured. Exact-head post-visual-repair verification and remaining gate closure outstanding.",
+    "evidence": {
+      "revision": "58f9d6c8ed9cf02a2381e4944a66c5d1d6a03ff1",
+      "run": 47329627149,
+      "scope": "First consolidation revision green, all W1–W7 measured. Exact-head post-visual-repair verification and remaining gate closure outstanding."
+    }
+  }
+]

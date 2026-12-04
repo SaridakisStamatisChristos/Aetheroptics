@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "malus",
+  "title": "malus",
+  "units": "SI",
+  "experiments": [
+    {
+      "id": "malus",
+      "mode": "polarization",
+      "elements": [
+        {
+          "id": "analyzer",
+          "kind": "polarizer",
+          "angle_rad": 1.0471975511965976
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "kind": "constant",
+      "id": "vacuum",
+      "n": 1
+    }
+  ]
+}

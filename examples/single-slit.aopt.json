@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "single-slit",
+  "title": "single slit",
+  "units": "SI",
+  "experiments": [
+    {
+      "id": "single-slit",
+      "mode": "scalar_wave",
+      "source": {
+        "kind": "plane",
+        "wavelength_m": 5.5e-7,
+        "medium_id": "vacuum",
+        "normalization": "power_W",
+        "power_W": 1
+      },
+      "grid": {
+        "nx": 256,
+        "ny": 256,
+        "dx_m": 0.000005,
+        "dy_m": 0.000005
+      },
+      "planes": [
+        {
+          "id": "pupil",
+          "z_m": 0,
+          "kind": "slit",
+          "width_m": 0.0001,
+          "height_m": 0.0005
+        },
+        {
+          "id": "screen",
+          "kind": "detector",
+          "z_m": 5
+        }
+      ],
+      "propagation": {
+        "method": "fraunhofer",
+        "padding_factor": 2
+      }
+    }
+  ],
+  "materials": [
+    {
+      "kind": "constant",
+      "id": "vacuum",
+      "n": 1
+    }
+  ]
+}

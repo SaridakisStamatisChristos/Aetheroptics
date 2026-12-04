@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "crossed-polarizers",
+  "title": "crossed polarizers",
+  "units": "SI",
+  "experiments": [
+    {
+      "id": "crossed-polarizers",
+      "mode": "polarization",
+      "elements": [
+        {
+          "id": "first",
+          "kind": "polarizer"
+        },
+        {
+          "id": "middle",
+          "kind": "polarizer",
+          "angle_rad": 0.7853981633974483
+        },
+        {
+          "id": "last",
+          "kind": "polarizer",
+          "angle_rad": 1.5707963267948966
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "kind": "constant",
+      "id": "vacuum",
+      "n": 1
+    }
+  ]
+}
