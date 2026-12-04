@@ -45,18 +45,23 @@ def render_video(result,path,seconds=10,fps=30,width=1920,height=1080,overwrite=
     if not (1<=seconds<=20 and 1<=fps<=60 and 2<=width<=1920 and 2<=height<=1080 and width%2==height%2==0 and seconds*fps<=1200):
         raise DomainError("invalid video resource bounds")
     n=round(seconds*fps);p=Path(path);p.parent.mkdir(parents=True,exist_ok=True)
-    if p.exists() and not overwrite:raise ExportError("video destination exists")
+    if (p.exists() or Path(str(p)+".json").exists()) and not overwrite:raise ExportError("video destination or manifest exists")
     with tempfile.TemporaryDirectory(prefix=".aopt-video-",dir=p.parent) as tmp:
-        tmp=Path(tmp);hashes=[];source_hashes=[]
+        tmp=Path(tmp);hashes=[];source_hashes=[];cached={}
         # PNG staging is bounded by the frame and dimension caps.
         for i in range(n):
             if cancel and cancel():raise Cancelled("video cancelled")
             q=i/max(1,n-1)
             current=frames[min(len(frames)-1,round(q*(len(frames)-1)))] if frames else result
             reveal=q if not frames and current.manifest["mode"] in ("ray","polarization") else 1.
-            fig=figure(current,reveal=reveal,size=(width/120,height/120),dpi=120)
-            file=tmp/f"{i:06d}.png";fig.savefig(file,dpi=120);fig.clear()
-            hashes.append(digest(file.read_bytes()));source_hashes.append(current.manifest["configuration_sha256"])
+            file=tmp/f"{i:06d}.png"
+            key=(current.manifest["configuration_sha256"],reveal)
+            if key in cached:
+                previous,h=cached[key];os.link(previous,file)
+            else:
+                fig=figure(current,reveal=reveal,size=(width/120,height/120),dpi=120)
+                fig.savefig(file,dpi=120);fig.clear();h=digest(file.read_bytes());cached[key]=(file,h)
+            hashes.append(h);source_hashes.append(key[0])
             if progress:progress(.8*(i+1)/n)
         if len(set(hashes))==1:raise DomainError("static video; supply actual parameter-sweep frames")
         target=tmp/"video.mp4";cmd=[ffmpeg,"-nostdin","-v","error","-y","-framerate",str(fps),"-i",str(tmp/"%06d.png"),"-c:v","libx264","-pix_fmt","yuv420p","-threads","2",str(target)]

@@ -45,7 +45,10 @@ jobs:
           python -m aetheroptics export outputs/young --format npz --out young.npz
           python -m aetheroptics inspect outputs/young --json
       - name: Environment inventory
-        run: python -m pip freeze
+        run: |
+          python -m pip freeze
+          python tools/sbom.py sbom.json
+          python -m pip freeze > resolved-requirements.txt
       - uses: actions/upload-artifact@v5
         with:
           name: optical-evidence-${{ matrix.os }}-${{ matrix.python }}
@@ -56,3 +59,36 @@ jobs:
             young.npz
             outputs/young/manifest.json
             dist/
+            sbom.json
+            resolved-requirements.txt
+  release-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MPLBACKEND: Agg
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 ffmpeg
+      - name: Prepare exact local dependency wheelhouse
+        run: python tools/wheelhouse.py prepare wheelhouse
+      - name: Install using verified local wheels only
+        run: bash ./install.sh --offline wheelhouse
+      - name: Run installed package and inventory
+        run: |
+          ./aether.sh doctor --json
+          .venv/bin/python tools/sbom.py offline-sbom.json
+          ./aether.sh run examples/double-slit.aopt.json --out offline-run
+      - name: Generate and decode all three full-length 1080p films and six reference figures
+        run: .venv/bin/python tools/release_evidence.py release-evidence
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-media-and-offline-evidence
+          path: |
+            release-evidence/
+            offline-run/manifest.json
+            wheelhouse/lock.json
+            offline-sbom.json

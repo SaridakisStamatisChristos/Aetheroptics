@@ -26,7 +26,7 @@ bash ./install.sh
 ```
 On Ubuntu Qt may require libegl1, libgl1, libxkbcommon-x11-0 and libxcb-cursor0. FFmpeg and ffprobe are separately installed for MP4. No mandatory GPU or network during simulation.
 
-For offline preparation on the intended OS/Python, download all wheels for the project and build tools into a local wheelhouse. Use `bash install.sh --offline wheelhouse` or `./install.ps1 -Offline -Wheelhouse wheelhouse`. Offline dependency closure is not yet attested.
+For offline preparation on the intended OS/Python, run `python tools/wheelhouse.py prepare wheelhouse` to resolve and hash all required wheels. Transfer the directory intact. Use `bash install.sh --offline wheelhouse` or `./install.ps1 -Offline -Wheelhouse wheelhouse`. The installer validates the wheel hashes and platform, disables package-index lookup, installs the enumerated wheels, and runs pip check. Network-isolation and platform evidence are recorded separately.
 
 ## Scientific command line
 ```bash
@@ -64,4 +64,4 @@ flowchart LR
   S --> X[SVG PNG CSV NPZ MP4]
 ```
 
-Explore 13 editable examples in `examples/`. Scientific assumptions and model validity: [science](docs/science.md). [Tutorial](docs/tutorial.md), [limitations](docs/limitations.md), [third-party notices](THIRD_PARTY_NOTICES.md), [acceptance ledger](docs/evidence/requirements.json). No G–L implementation or live sibling compatibility claimed.
+Explore 13 editable examples in `examples/`. Scientific assumptions and model validity: [science](docs/science.md). [Tutorial](docs/tutorial.md), [limitations](docs/limitations.md), [third-party notices](THIRD_PARTY_NOTICES.md), [acceptance ledger](docs/evidence/requirements.json), [preserved expansion roadmap](docs/roadmap.md). No G–L implementation or live sibling compatibility claimed.

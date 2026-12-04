@@ -6,9 +6,8 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     python -m venv .venv
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    $pipArgs=@()
-    if ($Offline) { $pipArgs+=@("--no-index","--find-links",$Wheelhouse,"--no-build-isolation") }
-    & .\.venv\Scripts\python.exe -m pip install @pipArgs '.[gui]'
+    if ($Offline) { & .\.venv\Scripts\python.exe tools/wheelhouse.py install $Wheelhouse }
+    else { & .\.venv\Scripts\python.exe -m pip install '.[gui]' }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & .\.venv\Scripts\python.exe -m aetheroptics doctor --json
     exit $LASTEXITCODE
