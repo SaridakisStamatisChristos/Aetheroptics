@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt,QObject,QThread,Signal,Slot,QSettings
 from PySide6.QtGui import QAction,QKeySequence,QUndoStack,QUndoCommand
 from PySide6.QtWidgets import (QApplication,QMainWindow,QDockWidget,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,
     QPushButton,QListWidget,QComboBox,QLabel,QLineEdit,QPlainTextEdit,QFileDialog,QMessageBox,
-    QProgressBar,QTabWidget,QTreeWidget,QTreeWidgetItem,QInputDialog,QSplitter,QScrollArea,QAbstractItemView,QCheckBox)
+    QProgressBar,QTabWidget,QTreeWidget,QTreeWidgetItem,QInputDialog,QSplitter,QScrollArea,QAbstractItemView,QCheckBox,QSlider,QTableWidget,QTableWidgetItem)
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from matplotlib.figure import Figure
 from .sdk import run,sweep,load_project,validate,save_project,open_run,export
@@ -44,7 +44,7 @@ class Worker(QObject):
 class Studio(QMainWindow):
     def __init__(self,project=None):
         super().__init__();self.setWindowTitle("AetherOptics • Optical laboratory");self.resize(1360,820)
-        self.project=project or default_project();self.path=None;self.revision=0;self.result=None;self.history=[]
+        self.project=project or default_project();self.path=None;self.revision=0;self.result=None;self.history=[];self.reference=None;self.timeline=[];self.sweep_rows=[]
         self.thread=None;self.worker=None;self.stop=None;self.drag=None;self.selected_id=None
         self.undo_stack=QUndoStack(self);self.settings=QSettings("Aether","AetherOptics")
         self.tabs=QTabWidget();self.setCentralWidget(self.tabs)
@@ -81,14 +81,19 @@ class Studio(QMainWindow):
         browser=QWidget();l=QVBoxLayout(browser);self.runs=QListWidget();self.runs.currentRowChanged.connect(self.select_run);l.addWidget(self.runs)
         b=QPushButton("Open sealed run");b.clicked.connect(self.open_history);l.addWidget(b)
         b=QPushButton("Seal selected run");b.clicked.connect(self.seal_history);l.addWidget(b)
-        b=QPushButton("Pin reference / compare");b.clicked.connect(self.compare);l.addWidget(b)
+        b=QPushButton("Pin selected reference");b.clicked.connect(self.pin_reference);l.addWidget(b)
+        b=QPushButton("Compare selected to reference");b.clicked.connect(self.compare);l.addWidget(b)
         lower.addTab(browser,"Run history")
         sweep_panel=QWidget();l=QVBoxLayout(sweep_panel);self.sweep_json=QPlainTextEdit('{"path":["elements",0,"focal_m"],"values":[0.08,0.1,0.12]}');l.addWidget(self.sweep_json)
         b=QPushButton("Run parameter sweep");b.clicked.connect(self.start_sweep);l.addWidget(b)
-        lower.addTab(sweep_panel,"Sweep")
+        self.sweep_table=QTableWidget(0,3);self.sweep_table.setHorizontalHeaderLabels(["Parameters","Status","Metric"]);l.addWidget(self.sweep_table);lower.addTab(sweep_panel,"Sweep")
         video_panel=QWidget();l=QVBoxLayout(video_panel);self.video_spec=QPlainTextEdit('{"seconds":10,"fps":30}');l.addWidget(self.video_spec)
+        b=QPushButton("Compute keyframes from sweep");b.clicked.connect(self.compute_timeline);l.addWidget(b)
+        self.timeline_slider=QSlider(Qt.Orientation.Horizontal);self.timeline_slider.setRange(0,0);self.timeline_slider.valueChanged.connect(self.preview_frame);l.addWidget(self.timeline_slider)
+        self.timeline_label=QLabel("Computed parameter keyframes; no optical-time interpolation");l.addWidget(self.timeline_label)
         b=QPushButton("Render local MP4");b.clicked.connect(self.start_video);l.addWidget(b);lower.addTab(video_panel,"Animation")
         self.dock("Analysis",lower,Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.compare_canvas=FigureCanvasQTAgg(Figure(figsize=(8,4)));self.tabs.addTab(self.compare_canvas,"Comparison")
         self.statusBar().showMessage("Local CPU • SI • No network required")
         self.refresh();self.undo_stack.setClean()
 
@@ -114,7 +119,7 @@ class Studio(QMainWindow):
         self.undo_stack.push(Revision(self,self.project,new,title));return True
 
     def apply_revision(self,p):
-        self.project=p;self.revision+=1;self.result=None;self.refresh()
+        self.project=p;self.revision+=1;self.result=None;self.timeline=[];self.timeline_slider.setRange(0,0);self.refresh()
         self.statusBar().showMessage("Revision updated; run to recompute")
 
     def refresh(self):
@@ -130,9 +135,9 @@ class Studio(QMainWindow):
                "polarization":["polarizer","quarter_wave","half_wave","retarder"],"paraxial":["space","lens","surface","interface"]}
         self.palette.addItems(kinds[mode]);self.objects.clear()
         data=self.current_dict(self.data())
-        for field in ("sources","elements","planes","steps"):
+        for field in ("sources","elements","planes","steps","components"):
             for i,obj in enumerate(data.get(field,[])):
-                self.objects.addItem(f"{field}:{i}  {obj.get('id',obj['kind'])}")
+                self.objects.addItem(f"{field}:{i}  {obj.get('id',obj.get('kind','source'))}")
         if self.objects.count():self.objects.setCurrentRow(0)
 
     def selection(self):
@@ -236,7 +241,7 @@ class Studio(QMainWindow):
 
     def change_experiment(self,_=None):
         if self.experiments.currentIndex()<0:return
-        self.revision+=1;self.result=None;self.refresh_objects();self.redraw()
+        self.revision+=1;self.result=None;self.timeline=[];self.timeline_slider.setRange(0,0);self.refresh_objects();self.redraw()
 
     def redraw(self,*_):
         if self.canvas:
@@ -323,10 +328,18 @@ class Studio(QMainWindow):
 
     @Slot(int,object,object)
     def finished(self,revision,result,error):
+        if revision!=self.revision or (self.stop and self.stop.is_set()):self.statusBar().showMessage("Stale or cancelled result discarded");return
         if error:self.statusBar().showMessage(error);self.diagnostics.setPlainText(error);return
-        if revision!=self.revision:self.statusBar().showMessage("Stale result discarded");return
         if hasattr(result,"manifest"):
             self.result=result;self.history.append(result);self.runs.addItem(result.manifest["experiment_id"]+" • "+result.manifest["run_id"][:8]);self.runs.setCurrentRow(len(self.history)-1)
+        elif isinstance(result,dict) and "timeline" in result:
+            self.timeline=result["timeline"];self.timeline_slider.setRange(0,len(self.timeline)-1);self.timeline_slider.setValue(0);self.preview_frame(0)
+        elif isinstance(result,list):
+            self.sweep_rows=result;self.sweep_table.setRowCount(len(result))
+            for i,row in enumerate(result):
+                for j,v in enumerate((row.get("value"),row.get("status"),row.get("metric",row.get("reason")))):
+                    self.sweep_table.setItem(i,j,QTableWidgetItem(str(v)))
+            self.diagnostics.setPlainText(json.dumps(result,indent=2,default=str))
         else:self.diagnostics.setPlainText(json.dumps(result,indent=2,default=str))
         self.statusBar().showMessage("Operation completed")
 
@@ -359,12 +372,53 @@ class Studio(QMainWindow):
             try:r=open_run(path);self.history.append(r);self.runs.addItem(r.manifest["experiment_id"]);self.runs.setCurrentRow(len(self.history)-1)
             except Exception as e:self.error(e)
 
+    def pin_reference(self):
+        if self.result is None:self.error("Select a computed run");return
+        self.reference=self.result;self.statusBar().showMessage("Reference pinned: "+self.reference.manifest["run_id"][:8])
+
     def compare(self):
-        if len(self.history)<2:self.error("Compute at least two runs");return
-        a,b=self.history[-2:]
+        a,b=self.reference,self.result
+        if a is None or b is None:self.error("Pin a reference, then select a result");return
+        if a.manifest["mode"]!=b.manifest["mode"]:self.error("Comparison requires the same scientific model");return
+        fig=self.compare_canvas.figure;fig.clear();ax=fig.add_subplot(111)
+        mode=a.manifest["mode"]
+        if mode=="scalar_wave":
+            if a.record["normalization"]!=b.record["normalization"]:self.error("Comparison requires matching normalization");return
+            for r,label in ((a,"Reference"),(b,"Selected")):
+                plane=list(r.arrays)[-1];x,y=r.profile(plane);ax.plot(x,y,label=f"{label} • {r.record['wavelength_m']*1e9:.2f} nm")
+            ax.set(xlabel="x (m)",ylabel="Intensity (W/m²)" if a.record["normalization"]=="power_W" else "Normalized intensity")
+        elif mode=="ray":
+            for r,label in ((a,"Reference"),(b,"Selected")):
+                for name,d in r.record["detectors"].items():
+                    dx=d["length_m"]/len(d["bins_W"]);ax.step((np.arange(len(d["bins_W"]))+.5)*dx,np.array(d["bins_W"])/dx,label=label+" "+name)
+            ax.set(xlabel="Detector coordinate (m)",ylabel="Line power density (W/m)")
+        elif mode=="polarization":
+            for r,label,offset in ((a,"Reference",-.18),(b,"Selected",.18)):
+                ax.bar(np.arange(4)+offset,r.record["elements"][-1]["stokes"],width=.36,label=label)
+            ax.set_xticks(range(4),["S0","S1","S2","S3"])
+        else:
+            for r,label,offset in ((a,"Reference",-.18),(b,"Selected",.18)):
+                names=["image_distance_m","effective_focal_m","back_focal_m"]
+                ax.bar(np.arange(3)+offset,[r.record[k] if r.record[k] is not None else np.nan for k in names],width=.36,label=label)
+            ax.set_xticks(range(3),["Image","Effective focal","Back focal"]);ax.set_ylabel("Distance (m)")
+        if ax.has_data():ax.legend()
+        else:ax.text(.5,.5,"No comparable detector data",ha="center",transform=ax.transAxes)
+        ax.grid(alpha=.2);fig.tight_layout();self.compare_canvas.draw();self.tabs.setCurrentWidget(self.compare_canvas)
         def compact(r):
             return {"id":r.manifest["experiment_id"],"hash":r.manifest["configuration_sha256"],"metrics":r.record.get("metrics",r.record.get("elements",r.record.get("matrix"))),"units":"SI"}
         self.diagnostics.setPlainText(json.dumps({"reference":compact(a),"comparison":compact(b)},indent=2))
+
+    def compute_timeline(self):
+        try:
+            from .sweeps import timeline_frames
+            spec=json.loads(self.sweep_json.toPlainText());spec["experiment"]=self.current().id;p=self.project
+            self.start_worker(lambda cancel,progress:{"timeline":timeline_frames(p,spec,cancel,progress)})
+        except Exception as e:self.error(e)
+
+    def preview_frame(self,i):
+        if 0<=i<len(self.timeline):
+            self.show_result(self.timeline[i]);self.timeline_label.setText(f"Computed keyframe {i+1}/{len(self.timeline)} (display index)")
+            self.tabs.setCurrentWidget(self.plot)
 
     def start_sweep(self):
         try:
@@ -381,7 +435,7 @@ class Studio(QMainWindow):
         if not path:return
         try:
             spec=json.loads(self.video_spec.toPlainText());r=self.result
-            frames=self.history.copy() if spec.get("use_history") else None
+            frames=self.timeline.copy() if self.timeline else (self.history.copy() if spec.get("use_history") else None)
             self.start_worker(lambda cancel,progress: str(render_video(r,path,seconds=spec.get("seconds",10),fps=spec.get("fps",30),cancel=cancel,progress=progress,frames=frames)))
         except Exception as e:self.error(e)
 
