@@ -23,7 +23,7 @@ def parser():
     q=s.add_parser("convergence");q.add_argument("project");q.add_argument("--experiment",required=True);q.add_argument("--out",required=True)
     q=s.add_parser("export");q.add_argument("run");q.add_argument("--format",required=True);q.add_argument("--out",required=True);q.add_argument("--plane");q.add_argument("--overwrite",action="store_true")
     q=s.add_parser("render");q.add_argument("spec");q.add_argument("--out",required=True);q.add_argument("--overwrite",action="store_true")
-    q=s.add_parser("exchange-export");q.add_argument("run");q.add_argument("--plane",required=True);q.add_argument("--out",required=True)
+    q=s.add_parser("exchange-export");q.add_argument("run");q.add_argument("--plane");q.add_argument("--kind",choices=["field","series","capsule"],default="field");q.add_argument("--out",required=True)
     q=s.add_parser("exchange-inspect");q.add_argument("bundle")
     q=s.add_parser("gui");q.add_argument("project",nargs="?")
     return p
@@ -59,11 +59,19 @@ def main(argv=None):
                     target[path[-1]]=v;frames.append(run(validate(data),e))
             out={"path":str(render_video(r,a.out,spec.get("seconds",10),spec.get("fps",30),spec.get("width",1920),spec.get("height",1080),a.overwrite,frames=frames))}
         elif c=="exchange-export":
-            from .exchange import export_field
-            out={"path":str(export_field(open_run(a.run),a.plane,a.out))}
+            from .exchange import export_field,export_series,export_capsule
+            result=open_run(a.run)
+            if a.kind=="capsule":path=export_capsule(result,a.out)
+            else:
+                if not a.plane:raise SchemaError("--plane required for field or series")
+                path=(export_field if a.kind=="field" else export_series)(result,a.plane,a.out)
+            out={"path":str(path)}
         elif c=="exchange-inspect":
-            from .exchange import import_field
-            f=import_field(a.bundle);out={"grid":f.grid.model_dump(),"normalization":f.normalization,"wavelength_m":f.wavelength_m}
+            from .exchange import read_bundle,import_field,import_series
+            m,_=read_bundle(a.bundle)
+            if m["kind"]=="complex_field":import_field(a.bundle)
+            elif m["kind"]=="sampled_curve":import_series(a.bundle)
+            out=m
         elif c=="gui":
             if not capabilities()["gui"]:raise CapabilityUnavailable("install aetheroptics[gui]")
             from .gui import launch

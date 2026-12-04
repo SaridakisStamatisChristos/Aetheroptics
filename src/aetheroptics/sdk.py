@@ -21,6 +21,7 @@ class Field:
     grid: Grid
     wavelength_m: float
     normalization: str
+    medium_index: float = 1.
 
 class Result:
     def __init__(self,manifest,arrays):
@@ -39,7 +40,7 @@ class Result:
     def field(self,plane):
         r=self.record
         if plane not in self._arrays:raise DomainError("unknown field plane")
-        return Field(self._arrays[plane],Grid.model_validate(r["planes"][plane]["grid"]),r["wavelength_m"],r["normalization"])
+        return Field(self._arrays[plane],Grid.model_validate(r["planes"][plane]["grid"]),r["wavelength_m"],r["normalization"],r["medium_index"])
     def profile(self,plane,axis="x",at_m=0.):
         f=self.field(plane);return profile(f.values,f.grid,axis,at_m)
 
@@ -73,6 +74,13 @@ def run(project,experiment_id=None,output_dir=None,cancel=None,progress=None):
     elif isinstance(e,WaveScene):
         record,arrays=run_wave(e,mats,cancel,progress)
         record["metrics"]={name:field_metrics(a,Grid.model_validate(record["planes"][name]["grid"])) for name,a in arrays.items()}
+        from .analysis import fringe_metrics
+        if any(plane.kind=="double_slit" for plane in e.planes):
+            for name,a in arrays.items():
+                if record["planes"][name]["kind"]!="detector":continue
+                g=Grid.model_validate(record["planes"][name]["grid"]);xx,yy=profile(a,g)
+                extent=float(max(abs(xx.min()),abs(xx.max())))
+                record["metrics"][name]["fringes"]=fringe_metrics(xx,yy,(-extent,extent))
     elif isinstance(e,ParaxialTrain):
         record=analyze(e);record.update({"valid":True,"warnings":[]})
     else:record=run_polarization(e,cancel)

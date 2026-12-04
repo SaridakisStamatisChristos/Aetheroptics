@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt,QObject,QThread,Signal,Slot,QSettings
 from PySide6.QtGui import QAction,QKeySequence,QUndoStack,QUndoCommand
 from PySide6.QtWidgets import (QApplication,QMainWindow,QDockWidget,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,
     QPushButton,QListWidget,QComboBox,QLabel,QLineEdit,QPlainTextEdit,QFileDialog,QMessageBox,
-    QProgressBar,QTabWidget,QTreeWidget,QTreeWidgetItem,QInputDialog,QSplitter,QScrollArea)
+    QProgressBar,QTabWidget,QTreeWidget,QTreeWidgetItem,QInputDialog,QSplitter,QScrollArea,QAbstractItemView,QCheckBox)
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from matplotlib.figure import Figure
 from .sdk import run,sweep,load_project,validate,save_project,open_run,export
@@ -63,11 +63,12 @@ class Studio(QMainWindow):
         self.run_action=self.action("Run",self.start_run,"Ctrl+R");self.cancel_action=self.action("Cancel",self.cancel,"Esc");self.cancel_action.setEnabled(False)
         self.action("Export",self.export_dialog,"Ctrl+E")
         self.progress=QProgressBar();self.progress.setRange(0,100);self.progress.setMaximumWidth(110);self.toolbar.addWidget(self.progress)
-        self.palette=QComboBox();self.objects=QListWidget();self.objects.currentTextChanged.connect(self.select_object)
+        self.palette=QComboBox();self.objects=QListWidget();self.objects.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection);self.objects.currentTextChanged.connect(self.select_object)
         left=QWidget();l=QVBoxLayout(left);l.addWidget(QLabel("Optical components"));l.addWidget(self.palette)
         add=QPushButton("Insert component");add.clicked.connect(self.add_component);l.addWidget(add);l.addWidget(self.objects)
-        for title,fn in (("Duplicate",self.duplicate),("Delete",self.delete),("Move earlier",lambda:self.reorder(-1)),("Move later",lambda:self.reorder(1))):
+        for title,fn in (("Duplicate",self.duplicate),("Delete",self.delete),("Rotate (degrees)",self.rotate_component),("Resize",self.resize_component),("Move earlier",lambda:self.reorder(-1)),("Move later",lambda:self.reorder(1))):
             b=QPushButton(title);b.clicked.connect(fn);l.addWidget(b)
+        self.snap=QCheckBox("Snap translation to 1 mm");l.addWidget(self.snap)
         self.dock("Components",left,Qt.DockWidgetArea.LeftDockWidgetArea)
         self.inspector=QPlainTextEdit();self.inspector.setMaximumBlockCount(1000)
         right=QWidget();l=QVBoxLayout(right);l.addWidget(QLabel("Selected component (SI)"));l.addWidget(self.inspector)
@@ -79,6 +80,7 @@ class Studio(QMainWindow):
         lower=QTabWidget();self.diagnostics=QPlainTextEdit();self.diagnostics.setReadOnly(True);lower.addTab(self.diagnostics,"Diagnostics & metrics")
         browser=QWidget();l=QVBoxLayout(browser);self.runs=QListWidget();self.runs.currentRowChanged.connect(self.select_run);l.addWidget(self.runs)
         b=QPushButton("Open sealed run");b.clicked.connect(self.open_history);l.addWidget(b)
+        b=QPushButton("Seal selected run");b.clicked.connect(self.seal_history);l.addWidget(b)
         b=QPushButton("Pin reference / compare");b.clicked.connect(self.compare);l.addWidget(b)
         lower.addTab(browser,"Run history")
         sweep_panel=QWidget();l=QVBoxLayout(sweep_panel);self.sweep_json=QPlainTextEdit('{"path":["elements",0,"focal_m"],"values":[0.08,0.1,0.12]}');l.addWidget(self.sweep_json)
@@ -179,6 +181,34 @@ class Studio(QMainWindow):
         else:field="steps";obj={"kind":kind,"distance_m":.1}
         e[field].append(obj);self.commit(data,"Insert "+kind)
 
+    def selected_components(self):
+        found=[]
+        for item in self.objects.selectedItems():
+            field,i=item.text().split("  ",1)[0].split(":");found.append((field,int(i)))
+        return found or ([self.selection()] if self.selection() else [])
+
+    def transform_components(self,rotation=0.,scale=1.):
+        if self.current().mode!="ray":self.error("Rotation and scaling apply to ray geometry");return
+        data=self.data();e=self.current_dict(data);c,s=math.cos(rotation),math.sin(rotation);R=np.array([[c,-s],[s,c]])
+        for field,i in self.selected_components():
+            obj=e[field][i]
+            if "a" in obj:keys=["a","b"];points=np.array([obj[k] for k in keys]);center=points.mean(axis=0);points=(points-center)@R.T*scale+center
+            elif "vertices" in obj:
+                points=np.array(obj["vertices"]);center=points.mean(axis=0);obj["vertices"]=((points-center)@R.T*scale+center).tolist();continue
+            elif "center" in obj:obj["radius_m"]*=scale;continue
+            elif "p" in obj:obj["angle_rad"]+=rotation;obj["width_m"]*=scale;continue
+            else:continue
+            for key,point in zip(keys,points):obj[key]=point.tolist()
+        self.commit(data,"Transform optical geometry")
+
+    def rotate_component(self):
+        v,ok=QInputDialog.getDouble(self,"Rotate","Angle (degrees)",0.,-360.,360.,3)
+        if ok:self.transform_components(math.radians(v))
+
+    def resize_component(self):
+        v,ok=QInputDialog.getDouble(self,"Resize","Scale factor",1.,.01,100.,3)
+        if ok:self.transform_components(scale=v)
+
     def duplicate(self):
         sel=self.selection()
         if not sel:return
@@ -245,7 +275,7 @@ class Studio(QMainWindow):
             i=int(np.argmin(abs(y-event.ydata)));j=int(np.argmin(abs(x-event.xdata)));v=f.values[i,j]
             self.probe.setText(f"x={x[j]:.6g} m; y={y[i]:.6g} m; U={v:.6g}; I={abs(v)**2:.6g}");return
         if self.current().mode=="ray" and event.inaxes==self.canvas.figure.axes[0] and self.selection():
-            self.drag=(event.xdata,event.ydata,self.selection(),self.revision)
+            self.drag=(event.xdata,event.ydata,self.selected_components(),self.revision)
             if self.result:
                 rows=self.result.record["segments"]
                 if rows:
@@ -262,11 +292,14 @@ class Studio(QMainWindow):
         if rev!=self.revision or event.xdata is None or event.ydata is None:return
         dz,dx=event.xdata-x,event.ydata-y
         if abs(dz)+abs(dx)<1e-9:return
-        data=self.data();field,i=sel;obj=self.current_dict(data)[field][i]
+        if self.snap.isChecked():dz,dx=round(dz/.001)*.001,round(dx/.001)*.001
+        data=self.data()
         def shift(p):return [p[0]+dz,p[1]+dx]
-        for k in ("a","b","p","center"):
-            if k in obj:obj[k]=shift(obj[k])
-        if "vertices" in obj:obj["vertices"]=[shift(p) for p in obj["vertices"]]
+        for field,i in sel:
+            obj=self.current_dict(data)[field][i]
+            for k in ("a","b","p","center"):
+                if k in obj:obj[k]=shift(obj[k])
+            if "vertices" in obj:obj["vertices"]=[shift(p) for p in obj["vertices"]]
         self.commit(data,"Translate component")
 
     def start_worker(self,operation):
@@ -309,6 +342,16 @@ class Studio(QMainWindow):
 
     def select_run(self,index):
         if 0<=index<len(self.history):self.show_result(self.history[index])
+
+    def seal_history(self):
+        if self.result is None:self.error("Compute or select a result first");return
+        parent=QFileDialog.getExistingDirectory(self,"Choose run parent directory")
+        if parent:
+            try:
+                from .storage import seal_run
+                m=self.result.manifest;dest=Path(parent)/m["run_id"]
+                seal_run(dest,m,self.result.arrays);self.statusBar().showMessage(str(dest))
+            except Exception as e:self.error(e)
 
     def open_history(self):
         path=QFileDialog.getExistingDirectory(self,"Open sealed run")
