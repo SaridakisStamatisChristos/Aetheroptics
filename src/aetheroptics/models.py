@@ -1,9 +1,15 @@
 from __future__ import annotations
 from typing import Annotated, Literal, Union
 import math
-from pydantic import BaseModel, ConfigDict, Field, model_validator, FiniteFloat
+from pydantic import BaseModel, ConfigDict, Field, model_validator, FiniteFloat, BeforeValidator
 from .errors import DomainError
 
+def numeric_input(v):
+    if type(v) not in (int,float):
+        raise ValueError("scientific quantities require JSON numbers")
+    return v
+
+FiniteFloat = Annotated[FiniteFloat, BeforeValidator(numeric_input)]
 Pos = Annotated[FiniteFloat, Field(gt=0)]
 Nonneg = Annotated[FiniteFloat, Field(ge=0)]
 Fraction = Annotated[FiniteFloat, Field(ge=0, le=1)]
@@ -22,8 +28,8 @@ class Constant(Model):
 class Sellmeier(Model):
     kind: Literal["sellmeier"] = "sellmeier"
     id: ID
-    B: tuple[FiniteFloat, ...]
-    C_um2: tuple[FiniteFloat, ...]
+    B: Annotated[tuple[FiniteFloat, ...],Field(min_length=1,max_length=64)]
+    C_um2: Annotated[tuple[FiniteFloat, ...],Field(min_length=1,max_length=64)]
     range_m: tuple[Pos, Pos]
     provenance: Annotated[str, Field(min_length=1)]
     @model_validator(mode="after")
@@ -58,7 +64,8 @@ def index(material: Material, wavelength_m: float) -> float:
         return float(np.interp(wavelength_m,material.wavelengths_m,material.indices))
     if not material.range_m[0] <= wavelength_m <= material.range_m[1]:
         raise DomainError("outside Sellmeier wavelength range")
-    x = (wavelength_m*1e6)**2
+    x = (wavelength_m*1e6)*(wavelength_m*1e6)
+    if not math.isfinite(x): raise DomainError("Sellmeier wavelength exceeds numeric range")
     terms=[]
     for b,c in zip(material.B,material.C_um2):
         if abs(x-c) <= 1e-14*max(x,abs(c),1e-30):
@@ -83,6 +90,8 @@ class Grid(Model):
     y0_m: Literal[0.0] = 0.0
     @model_validator(mode="after")
     def check(self):
+        if not all(math.isfinite(v) and v>0 for v in (self.nx*self.dx_m,self.ny*self.dy_m,self.dx_m*self.dy_m,1/(self.nx*self.dx_m),1/(self.ny*self.dy_m))):
+            raise ValueError("grid extent or quadrature outside numeric range")
         if self.nx%2 or self.ny%2:
             raise ValueError("only even grid sizes supported")
         return self
@@ -174,9 +183,9 @@ class RayScene(Model):
     @model_validator(mode="after")
     def check(self):
         z0,z1,x0,x1=self.bounds_m
-        if not z0<z1 or not x0<x1:
+        if not z0<z1 or not x0<x1 or not math.isfinite(z1-z0) or not math.isfinite(x1-x0):
             raise ValueError("invalid bounds")
-        unique(self.sources);unique(self.elements)
+        unique((*self.sources,*self.elements))
         if sum(s.count for s in self.sources)>4096:
             raise ValueError("too many primary rays")
         for s in self.sources:
@@ -262,7 +271,7 @@ class WaveScene(Model):
                 last=p.z_m
         n=self.grid.nx*self.propagation.padding_factor
         m=self.grid.ny*self.propagation.padding_factor
-        if max(n,m)>2048 or 16*n*m*8+16*self.grid.nx*self.grid.ny*len(self.planes)>512*1024**2:
+        if max(n,m)>2048 or 112*n*m+32*self.grid.nx*self.grid.ny*len(self.planes)>512*1024**2:
             raise ValueError("estimated working set exceeds resource limit")
         return self
 

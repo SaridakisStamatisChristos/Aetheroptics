@@ -95,6 +95,9 @@ def validate_geometry(scene):
         for obj in solids:
             if boundary_distance(obj,src.p)<=eps:raise DomainError("source on dielectric boundary",src.id)
             if contains(obj,src.p,eps) and src.medium_id!=obj.inside:raise DomainError("invalid source medium",src.id)
+        for obj in scene.elements:
+            if isinstance(obj,Segment) and obj.kind=="interface":
+                if boundary_distance(obj,src.p)<=eps:raise DomainError("source on interface",src.id)
     return eps,solids
 
 def trace(scene,materials,cancel=None,progress=None):
@@ -127,6 +130,8 @@ def trace(scene,materials,cancel=None,progress=None):
         P=ps+pp
         if P<=0:return
         if P<scene.min_power_W:add(src,"pruned",P);return
+        if len(segments)+len(q)>=scene.max_segments:
+            add(src,"unresolved",P);warnings.add("SEGMENT_CAP");return
         if depth>scene.max_depth:
             add(src,"unresolved",P);warnings.add("DEPTH_CAP");return
         q.append((rid+tag,rid,src,p,d,medium,ps,pp,w,opl,depth))
@@ -159,9 +164,9 @@ def trace(scene,materials,cancel=None,progress=None):
                 if h:hits.append((h[0],obj.id,obj,h[1],h[2]))
         hits.sort(key=lambda h:(h[0],h[1]))
         hit=hits[0] if hits and hits[0][0]<=distance+eps else None
-        if hit:distance=min(distance,hit[0])
+        if hit:distance=hit[0]
         end=p+distance*d;opl+=n*distance
-        row={"id":rid,"parent_id":parent,"source_id":src,"start_m":p.tolist(),"end_m":end.tolist(),"power_W":P,"wavelength_m":w,"medium":medium,"opl_m":opl,"status":"HIT" if hit else "ESCAPED"}
+        row={"id":rid,"parent_id":parent,"source_id":src,"start_m":p.tolist(),"end_m":end.tolist(),"power_W":P,"wavelength_m":w,"medium":medium,"s_power_W":ps,"p_power_W":pp,"opl_m":opl,"status":"HIT" if hit else "ESCAPED"}
         segments.append(row)
         if not hit:add(src,"escaped",P);continue
         if len(hits)>1 and abs(hits[1][0]-hit[0])<=eps:
@@ -199,7 +204,7 @@ def trace(scene,materials,cancel=None,progress=None):
         try:r,t,rs,rp=snell(d,N,n,index(materials[after],w))
         except DomainError:
             add(src,"unresolved",P);warnings.add("GRAZING");continue
-        event.update({"R_s":rs,"R_p":rp,"reflected_W":ps*rs+pp*rp,"transmitted_W":ps*(1-rs)+pp*(1-rp)})
+        event.update({"R_s":rs,"R_p":rp,"reflected_W":ps*rs+pp*rp,"transmitted_W":ps*(1-rs)+pp*(1-rp),"reflection_direction":r.tolist(),"transmission_direction":None if t is None else t.tolist(),"n1":n,"n2":index(materials[after],w)})
         push(rid,src,end,r,medium,ps*rs,pp*rp,w,opl,depth+1,"R")
         if t is not None:push(rid,src,end,t,after,ps*(1-rs),pp*(1-rp),w,opl,depth+1,"T")
         if progress and len(segments)%128==0:progress(min(.99,len(segments)/scene.max_segments))

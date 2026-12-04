@@ -22,7 +22,11 @@ def inverse(f,g):
     return fft.fftshift(fft.ifft2(fft.ifftshift(checked_field(f,g)),workers=1))/(g.dx_m*g.dy_m)
 
 def power(u,g):
-    return float(np.sum(np.abs(checked_field(u,g))**2,dtype=np.float64)*g.dx_m*g.dy_m)
+    a=checked_field(u,g)
+    with np.errstate(over="ignore",invalid="ignore"):
+        result=float(np.sum(np.abs(a)**2,dtype=np.float64)*g.dx_m*g.dy_m)
+    if not np.isfinite(result):raise DomainError("field power exceeds numeric range")
+    return result
 
 def unit(v):
     a=np.asarray(v,dtype=float)

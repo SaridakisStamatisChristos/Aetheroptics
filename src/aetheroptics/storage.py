@@ -50,11 +50,13 @@ def atomic_write(path,data,overwrite=False):
 
 def save_project(p,path):
     # Revalidate before replacement.
-    checked=Project.model_validate(p.model_dump(mode="json"))
+    from .sdk import validate
+    checked=validate(p)
     p=Path(path)
     if p.exists():
         # Preserve the last valid revision, never replace the backup with malformed data.
-        old=p.read_bytes()
+        with p.open("rb") as f:old=f.read(MAX_PROJECT_BYTES+1)
+        if len(old)>MAX_PROJECT_BYTES:raise SchemaError("existing project exceeds size limit")
         try:Project.model_validate_json(old)
         except ValidationError:raise SchemaError("existing project invalid; recover or save to a new path")
         atomic_write(str(p)+".bak",old,overwrite=True)
@@ -94,7 +96,9 @@ def inspect_run(path,load_arrays=True):
     try:
         with (p/"manifest.json").open("rb") as f: raw=f.read(64*1024**2+1)
         if len(raw)>64*1024**2: raise ExportError("manifest exceeds cap")
-        if (p/"manifest.sha256").read_text(encoding="ascii").strip()!=digest(raw):
+        if (p/"manifest.json").is_symlink() or (p/"manifest.sha256").is_symlink():raise ExportError("unsafe manifest link")
+        with (p/"manifest.sha256").open("rb") as f: checksum=f.read(65)
+        if checksum!=digest(raw).encode("ascii"):
             raise ExportError("run manifest hash mismatch")
         m=json.loads(raw)
         canonical(m)
@@ -102,9 +106,10 @@ def inspect_run(path,load_arrays=True):
         if m.get("configuration_sha256")!=digest(canonical(m["configuration"])): raise ExportError("configuration hash mismatch")
         if m.get("record_sha256")!=digest(canonical(m["record"])): raise ExportError("record hash mismatch")
         arrays={};total=0
+        if len(m["files"])>64:raise ExportError("too many result arrays")
         for name,entry in m["files"].items():
             f=p/name
-            if Path(name).name!=name or not name.endswith(".npy") or f.is_symlink(): raise ExportError("unsafe array path")
+            if Path(name).name!=name or not name.endswith(".npy") or not name[:-4].replace("_","").replace("-","").isalnum() or f.is_symlink(): raise ExportError("unsafe array path")
             total+=f.stat().st_size
             if total>512*1024**2: raise ResourceLimitError("array limit")
             if file_digest(f)!=entry["sha256"]: raise ExportError("array hash mismatch")
