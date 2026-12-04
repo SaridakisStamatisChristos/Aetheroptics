@@ -4,11 +4,11 @@
     "status": "PARTIAL",
     "implementation": "pyproject.toml; capabilities.py; cli.py",
     "tests": "test_cancellation_and_cli; CI install/build",
-    "remaining": "wheel and platform verification pending",
+    "remaining": "Six installed/build/native jobs and doctor; dependency-direction test still outstanding.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Six installed/build/native jobs and doctor; dependency-direction test still outstanding."
     }
   },
   {
@@ -16,23 +16,23 @@
     "status": "PARTIAL",
     "implementation": "models.py",
     "tests": "test_validation.py; test_sellmeier_and_table",
-    "remaining": "migration, exact provenance and strict type acceptance remain",
+    "remaining": "36 negative parametrizations, strict numbers, unit equivalence, pinned material and round-trip tests; explicit migration failure corpus outstanding.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "36 negative parametrizations, strict numbers, unit equivalence, pinned material and round-trip tests; explicit migration failure corpus outstanding."
     }
   },
   {
     "id": "AO-A3",
-    "status": "PARTIAL",
+    "status": "VERIFIED",
     "implementation": "numeric.py",
     "tests": "test_direct_dft_and_parseval",
-    "remaining": "exact-head execution pending",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Independent asymmetric direct DFT, inverse, Parseval, rotation, finite-grid tests (test_science, test_validation)."
     }
   },
   {
@@ -40,11 +40,11 @@
     "status": "PARTIAL",
     "implementation": "storage.py; sdk.py",
     "tests": "test_roundtrip_export_and_tamper; test_cancellation_and_cli",
-    "remaining": "stale-worker and resource/cancellation injection corpus remains; project rollback and manifest tamper exercised",
+    "remaining": "Atomic recovery, tamper, stale worker, cancellation, writer exclusion, resource validation; exhaustive failure injection not established. New budget regression pending.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Atomic recovery, tamper, stale worker, cancellation, writer exclusion, resource validation; exhaustive failure injection not established. New budget regression pending."
     }
   },
   {
@@ -52,11 +52,11 @@
     "status": "PARTIAL",
     "implementation": "sdk.py; cli.py",
     "tests": "test_straight_trace_and_opl; test_cancellation_and_cli",
-    "remaining": "offline and exit-code matrix pending",
+    "remaining": "Installed CLI, SDK, straight OPL, offline runtime, exports; full CLI/SDK equivalence and exit/path matrix not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Installed CLI, SDK, straight OPL, offline runtime, exports; full CLI/SDK equivalence and exit/path matrix not established."
     }
   },
   {
@@ -64,11 +64,11 @@
     "status": "PARTIAL",
     "implementation": "rays.py",
     "tests": "test_geometry; test_geometry_seeded_scalar_oracle",
-    "remaining": "expanded grazing and scale adversarial corpus remains; overlap now rejected at validation",
+    "remaining": "Analytic and seeded scalar intersection reference, overlap rejection; expanded scale/vertex corpus not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Analytic and seeded scalar intersection reference, overlap rejection; expanded scale/vertex corpus not established."
     }
   },
   {
@@ -76,23 +76,23 @@
     "status": "PARTIAL",
     "implementation": "rays.py",
     "tests": "test_snell_fresnel_and_reversal; test_straight_trace_and_opl",
-    "remaining": "critical and invalid-medium cases require full evidence",
+    "remaining": "Snell reversal, critical ± perturbation, normal/Brewster and OPL; invalid launch-medium coverage remains.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Snell reversal, critical ± perturbation, normal/Brewster and OPL; invalid launch-medium coverage remains."
     }
   },
   {
     "id": "AO-B3",
-    "status": "PARTIAL",
+    "status": "VERIFIED",
     "implementation": "rays.py",
     "tests": "test_snell_fresnel_and_reversal; test_observe_and_branch_budget",
-    "remaining": "multi-interface pruning and detector acceptance pending",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Fresnel, Brewster/TIR, observing detector and exact branch budget tests."
     }
   },
   {
@@ -100,11 +100,11 @@
     "status": "PARTIAL",
     "implementation": "rays.py; examples",
     "tests": "test_all_examples",
-    "remaining": "independent prism, focus and dispersion metrics pending",
+    "remaining": "13 examples, focus and dispersion tests; independent prism deviation and every palette perturbation not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "13 examples, focus and dispersion tests; independent prism deviation and every palette perturbation not established."
     }
   },
   {
@@ -112,35 +112,35 @@
     "status": "PARTIAL",
     "implementation": "paraxial.py",
     "tests": "test_abcd",
-    "remaining": "external DCC reference comparison pending",
+    "remaining": "Thin-lens conjugates, determinant, afocal telescope tests; external DCC comparison not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Thin-lens conjugates, determinant, afocal telescope tests; external DCC comparison not established."
     }
   },
   {
     "id": "AO-C1",
-    "status": "PARTIAL",
+    "status": "VERIFIED",
     "implementation": "wave.py",
     "tests": "test_source_masks_and_gaussian",
-    "remaining": "mask refinement and complete power fixtures pending",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Gaussian normalization, waist, phase-only passivity, mask refinement, zero signal and gain rejection tests."
     }
   },
   {
     "id": "AO-C2",
-    "status": "PARTIAL",
+    "status": "VERIFIED",
     "implementation": "wave.py",
     "tests": "test_fraunhofer_direct_asymmetric",
-    "remaining": "independent slit, Airy, fringe tests green at ancestor; focal-plane oracle remains",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Direct asymmetric Fraunhofer and focal phase oracles, slit/Airy/fringe analytic checks and power scaling."
     }
   },
   {
@@ -148,23 +148,23 @@
     "status": "PARTIAL",
     "implementation": "wave.py",
     "tests": "test_fourier_mode; test_evanescent; test_source_masks_and_gaussian",
-    "remaining": "high-angle adversarial and convergence evidence pending",
+    "remaining": "Fourier mode, zero distance, evanescent, Gaussian and high-angle warning tests; full low-angle cross-method/refinement corpus not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Fourier mode, zero distance, evanescent, Gaussian and high-angle warning tests; full low-angle cross-method/refinement corpus not established."
     }
   },
   {
     "id": "AO-C4",
-    "status": "PARTIAL",
+    "status": "VERIFIED",
     "implementation": "wave.py",
     "tests": "test_coherence_and_zero",
-    "remaining": "full plane-stack coherence composition integration pending",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Coherent/incoherent composition pipeline, phase cancellation, invalid grouping/weights, diffraction fixtures."
     }
   },
   {
@@ -172,47 +172,47 @@
     "status": "PARTIAL",
     "implementation": "wave.py; sdk.py",
     "tests": "test_all_examples",
-    "remaining": "refinement comparison and strict policy acceptance pending",
+    "remaining": "Explicit intervals, strict sampling, convergence interpolation and power ledger; two independent refinement axes and cancellation corpus remain.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Explicit intervals, strict sampling, convergence interpolation and power ledger; two independent refinement axes and cancellation corpus remain."
     }
   },
   {
     "id": "AO-D1",
-    "status": "PARTIAL",
+    "status": "VERIFIED",
     "implementation": "analysis.py",
     "tests": "test_source_masks_and_gaussian; test_coherence_and_zero",
-    "remaining": "circular-pupil MTF reference and full detector metric coverage remain",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Measurement contracts, zero signal, circular-pupil MTF and declared PSF gating."
     }
   },
   {
     "id": "AO-D2",
-    "status": "PARTIAL",
+    "status": "VERIFIED",
     "implementation": "polarization.py",
     "tests": "test_malus; test_jones_conventions",
-    "remaining": "zero-state ellipse and full order acceptance pending",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Malus, retarder unitary, Stokes sign, half-wave, order and zero ellipse tests."
     }
   },
   {
     "id": "AO-D3",
-    "status": "PARTIAL",
+    "status": "VERIFIED",
     "implementation": "polarization.py",
     "tests": "test_zero_power_and_mixture",
-    "remaining": "crossed polarizer and physical cone verification pending",
+    "remaining": "None within cited baseline scope; consolidation revision requires verification.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Weighted Jones ensemble, physical cone, orthogonal mixture and crossed polarizer tests."
     }
   },
   {
@@ -220,11 +220,11 @@
     "status": "PARTIAL",
     "implementation": "sdk.py",
     "tests": "test_sweep",
-    "remaining": "focal and fringe parameter oracle sweeps pending",
+    "remaining": "Typed sweeps, deterministic schedules, cancellation, analytic sweep; full sampled focal/slit sweep evidence not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Typed sweeps, deterministic schedules, cancellation, analytic sweep; full sampled focal/slit sweep evidence not established."
     }
   },
   {
@@ -232,11 +232,11 @@
     "status": "PARTIAL",
     "implementation": "examples/",
     "tests": "test_all_examples",
-    "remaining": "per-example analytic and UI perturbation evidence pending",
+    "remaining": "All 13 examples run and representative native imports; per-example UI and perturbation evidence outstanding.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "All 13 examples run and representative native imports; per-example UI and perturbation evidence outstanding."
     }
   },
   {
@@ -244,11 +244,11 @@
     "status": "PARTIAL",
     "implementation": "gui.py",
     "tests": "test_desktop_edit_undo_run",
-    "remaining": "native OS, file dialog, 150% scaling and stale-worker review pending",
+    "remaining": "Six native launch/150% screenshots, editing and stale-worker tests; complete keyboard, dialog and lifecycle review remains.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Six native launch/150% screenshots, editing and stale-worker tests; complete keyboard, dialog and lifecycle review remains."
     }
   },
   {
@@ -256,11 +256,11 @@
     "status": "PARTIAL",
     "implementation": "gui.py; render.py",
     "tests": "test_desktop_edit_undo_run",
-    "remaining": "added multi-select rotation, scaling and snapping; native interaction acceptance remains",
+    "remaining": "Drag/undo, typed lens controls and ray event rendering; ancestry fix pending verification, all palette/zoom/rotation interactions not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Drag/undo, typed lens controls and ray event rendering; ancestry fix pending verification, all palette/zoom/rotation interactions not established."
     }
   },
   {
@@ -268,11 +268,11 @@
     "status": "PARTIAL",
     "implementation": "gui.py; render.py",
     "tests": "test_desktop_edit_undo_run",
-    "remaining": "wave and polarization editor interaction acceptance pending",
+    "remaining": "Wave and polarization native examples and shared array probes; full interactive perturbation/coordinate/log-scale acceptance not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Wave and polarization native examples and shared array probes; full interactive perturbation/coordinate/log-scale acceptance not established."
     }
   },
   {
@@ -280,47 +280,47 @@
     "status": "PARTIAL",
     "implementation": "gui.py; sdk.py",
     "tests": "test_sweep",
-    "remaining": "pinned compare plots, filters, keyboard and sweep UI evidence pending",
+    "remaining": "Pinned comparison, computed timeline, sweep and stale-worker tests; full keyboard, filter and raw CSV parity outstanding.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Pinned comparison, computed timeline, sweep and stale-worker tests; full keyboard, filter and raw CSV parity outstanding."
     }
   },
   {
     "id": "AO-E5",
     "status": "PARTIAL",
-    "implementation": "render.py; gui.py; export.py",
+    "implementation": "render.py; gui.py; exporters.py",
     "tests": "test_real_mp4",
-    "remaining": "timeline/keyframe UX and six reviewed visuals pending",
+    "remaining": "Six computed 1080p reference figures and SVG generated; visual inspection and golden tolerances not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Six computed 1080p reference figures and SVG generated; visual inspection and golden tolerances not established."
     }
   },
   {
     "id": "AO-F1",
     "status": "PARTIAL",
-    "implementation": "export.py",
+    "implementation": "exporters.py",
     "tests": "test_roundtrip_export_and_tamper",
-    "remaining": "full data metadata and vector/text visual review pending",
+    "remaining": "SVG vector text, CSV, NPZ, manifests and tamper tests; full overwrite/path/provenance matrix and visual review remain.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "SVG vector text, CSV, NPZ, manifests and tamper tests; full overwrite/path/provenance matrix and visual review remain."
     }
   },
   {
     "id": "AO-F2",
     "status": "PARTIAL",
-    "implementation": "export.py",
+    "implementation": "exporters.py",
     "tests": "test_real_mp4",
-    "remaining": "dedicated three 1080p 10-second film job; exact-head media execution pending",
+    "remaining": "All three 1080p films encoded and decoded; full cancellation, per-frame provenance and intended visual-change review remain.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "All three 1080p films encoded and decoded; full cancellation, per-frame provenance and intended visual-change review remain."
     }
   },
   {
@@ -328,11 +328,11 @@
     "status": "PARTIAL",
     "implementation": "install.sh; install.ps1; ci.yml",
     "tests": "CI install/build",
-    "remaining": "local hashed wheelhouse and per-platform SBOM outputs added; full offline native OS evidence pending",
+    "remaining": "Six native hashed-wheel installs, Linux network namespace and Windows socket audit; Windows OS-level network-denial and complete path/uninstall review not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Six native hashed-wheel installs, Linux network namespace and Windows socket audit; Windows OS-level network-denial and complete path/uninstall review not established."
     }
   },
   {
@@ -340,18 +340,23 @@
     "status": "PARTIAL",
     "implementation": "exchange.py",
     "tests": "test_roundtrip_export_and_tamper",
-    "remaining": "complex field, sampled curve and research capsule added; standalone fixture and exact-head verification pending",
+    "remaining": "Neutral exchange, intensity grid, path escape tests; every sibling standalone fixture and CLI parity not established.",
     "evidence": {
-      "revision": "6d4451aecdc41d4cf88067eb5722d2920be7b01f",
-      "run": 47321613293,
-      "scope": "Six completed successful Windows/Ubuntu Python 3.11/3.12 jobs on ancestor; newest changes require exact-head reverification."
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "Neutral exchange, intensity grid, path escape tests; every sibling standalone fixture and CLI parity not established."
     }
   },
   {
     "id": "AO-F5",
-    "status": "UNVERIFIED",
+    "status": "PARTIAL",
     "implementation": "docs/evidence; ci.yml",
     "tests": "full matrix",
-    "remaining": "all preceding acceptance gates, SBOM, benchmark and visual review pending"
+    "remaining": "All seven ancestor jobs green; W4 blocked by default cap on that revision; explicit bounded repair pending; full gate closure and visual review outstanding.",
+    "evidence": {
+      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
+      "run": 47327112747,
+      "scope": "All seven ancestor jobs green; W4 blocked by default cap on that revision; explicit bounded repair pending; full gate closure and visual review outstanding."
+    }
   }
 ]

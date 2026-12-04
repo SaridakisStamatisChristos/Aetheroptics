@@ -267,6 +267,7 @@ class WaveScene(Model):
     components: Annotated[tuple[CoherentSource,...],Field(max_length=8)]=()
     composition: Literal["coherent","incoherent"]="coherent"
     grid: Grid
+    memory_budget_mib: Annotated[int, Field(ge=64,le=1024,strict=True)]=512
     planes: Annotated[tuple[Plane,...],Field(min_length=1,max_length=32)]
     propagation: Propagation=Propagation()
     seed: int=42
@@ -301,8 +302,8 @@ class WaveScene(Model):
         n=self.grid.nx*padding
         m=self.grid.ny*padding
         retained=self.grid.nx*self.grid.ny*(len(self.planes)-1+terminal_padding**2)
-        if max(n,m)>2048 or 112*n*m+32*retained+32*self.grid.nx*self.grid.ny*len(self.components)>512*1024**2:
-            raise ValueError("estimated working set exceeds resource limit")
+        if max(n,m)>2048 or 112*n*m+32*retained+32*self.grid.nx*self.grid.ny*len(self.components)>self.memory_budget_mib*1024**2:
+            raise ValueError("estimated working set exceeds resource limit; reduce grid/padding/planes or explicitly raise memory_budget_mib (maximum 1024)")
         return self
 
 class JonesElement(Model):

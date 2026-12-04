@@ -318,8 +318,10 @@ class Studio(QMainWindow):
                     self.probe.setText(f"{hit['id']}: {hit['power_W']:.5g} W; OPL {hit['opl_m']:.5g} m; "+str(events))
                     for line in list(event.inaxes.lines):
                         if line.get_gid()=="selected-ray":line.remove()
+                    from .ray_selection import related_segments
+                    related=related_segments(rows,hit["id"])
                     for row in rows:
-                        if row["source_id"]==hit["source_id"] and (hit["id"].startswith(row["id"]) or row["id"].startswith(hit["id"])):
+                        if row["id"] in related:
                             xy=np.array([row["start_m"],row["end_m"]]);line,=event.inaxes.plot(xy[:,0],xy[:,1],color="#007f99",lw=2,zorder=10);line.set_gid("selected-ray")
                     self.canvas.draw_idle()
 

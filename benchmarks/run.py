@@ -50,9 +50,9 @@ def bench_ray(n,surfaces):
         return {"segments":len(result["segments"]),"detected_W":l["terminal_detectors"],"pruned_W":l["pruned"],"residual_W":l["residual_W"]}
     return f
 
-def wave_project(n=512,padding=1,planes=2):
+def wave_project(n=512,padding=1,planes=2,memory_budget_mib=512):
     return {"project_id":"wavebench","title":"Gaussian propagation workload","experiments":[{"mode":"scalar_wave","id":"w",
-        "source":{"kind":"gaussian","waist_m":.0002,"wavelength_m":550e-9},"grid":{"nx":n,"ny":n,"dx_m":5e-6,"dy_m":5e-6},
+        "source":{"kind":"gaussian","waist_m":.0002,"wavelength_m":550e-9},"memory_budget_mib":memory_budget_mib,"grid":{"nx":n,"ny":n,"dx_m":5e-6,"dy_m":5e-6},
         "planes":[{"id":f"p{i}","kind":"detector","z_m":i*.03} for i in range(planes)],"propagation":{"method":"asm","padding_factor":padding}}]}
 
 def bench_wave():
@@ -120,13 +120,15 @@ def main():
     rows.append(measure("W2",bench_ray(4096,40),{"rays":4096,"surfaces":40,"depth_cap":16,"fixture":"finite-strip-v1"}))
     rows.append(measure("W3",bench_wave(),{"grid":[512,512],"dtype":"complex128","padding":1}))
     try:
-        p4=validate(wave_project(1024,2,3))
+        p4=validate(wave_project(1024,2,3,memory_budget_mib=768))
     except (SchemaError,ResourceLimitError) as e:
-        rows.append({"id":"W4","status":"BLOCKED_BY_RESOURCE_CAP","settings":{"grid":[1024,1024],"padding":2,"planes":3},"reason":str(e)})
+        raise RuntimeError("W4 explicit bounded configuration rejected") from e
     else:
         def f4():
-            r=run(p4);return {"array_bytes":sum(x.nbytes for x in r.arrays.values()),"valid":r.manifest["solver_valid"],"warnings":r.record["warnings"]}
-        rows.append(measure("W4",f4,{"grid":[1024,1024],"padding":2,"planes":3}))
+            r=run(p4);ledger=r.record["power_ledger"]
+            if abs(ledger["residual"])>1e-10*ledger["input"] or len(r.arrays)!=3:raise RuntimeError("W4 power or plane-count contract")
+            return {"array_bytes":sum(x.nbytes for x in r.arrays.values()),"valid":r.manifest["solver_valid"],"warnings":r.record["warnings"],"power_residual":ledger["residual"]}
+        rows.append(measure("W4",f4,{"grid":[1024,1024],"padding":2,"planes":3,"memory_budget_mib":768}))
     if a.suite=="base":
         rows.append(measure("W5",bench_sweep(),{"grid":[512,512],"members":32,"output":"sealed runs"},warmups=0,repetitions=3))
         app,w,f=bench_gui()

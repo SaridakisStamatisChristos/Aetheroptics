@@ -60,7 +60,8 @@ def spectral_quantile(value,weights,q=.999):
     cumulative=np.cumsum(w[order])
     return float(v[order[min(np.searchsorted(cumulative,q*cumulative[-1]),len(v)-1)]]) if cumulative[-1]>0 else 0.
 
-def propagate(u,g,wavelength_m,n,z,method="asm",padding=1,evanescent="decay",support_m=None):
+def propagate(u,g,wavelength_m,n,z,method="asm",padding=1,evanescent="decay",support_m=None,*,memory_budget_mib=512):
+    if type(memory_budget_mib) is not int or not 64<=memory_budget_mib<=1024:raise ResourceLimitError("memory budget must be an integer in [64,1024] MiB")
     u=checked_field(u,g)
     if not np.isfinite([wavelength_m,n,z]).all() or wavelength_m<=0 or n<=0 or z<0 or padding not in (1,2,4) or method not in ("asm","fresnel","fraunhofer","focal_plane") or evanescent not in ("decay","discard"):
         raise DomainError("invalid propagation parameters")
@@ -70,7 +71,7 @@ def propagate(u,g,wavelength_m,n,z,method="asm",padding=1,evanescent="decay",sup
         if method in ("fraunhofer","focal_plane"):raise DomainError("far-field distance must be positive")
         return u.copy(),g,{"power_in":pin,"power_out":pin,"crop_loss":0.,"warnings":[],"method":method,"distance_m":0.}
     nx,ny=g.nx*padding,g.ny*padding
-    if max(nx,ny)>2048 or nx*ny*112+32*g.nx*g.ny>512*1024**2:raise ResourceLimitError("FFT working set cap")
+    if max(nx,ny)>2048 or nx*ny*112+32*g.nx*g.ny>memory_budget_mib*1024**2:raise ResourceLimitError("FFT working set cap; reduce grid/padding or explicitly increase memory budget")
     pg=Grid(nx=nx,ny=ny,dx_m=g.dx_m,dy_m=g.dy_m)
     sx=(nx-g.nx)//2;sy=(ny-g.ny)//2
     a=np.pad(u,((sy,sy),(sx,sx))) if padding>1 else u
@@ -145,7 +146,7 @@ def _run_single(scene,materials,cancel=None,progress=None,initial=None):
         diag=None
         policy=p.incoming or scene.propagation
         if p.z_m>z:
-            u,g,diag=propagate(u,g,scene.source.wavelength_m,n,p.z_m-z,policy.method,policy.padding_factor,policy.evanescent_policy)
+            u,g,diag=propagate(u,g,scene.source.wavelength_m,n,p.z_m-z,policy.method,policy.padding_factor,policy.evanescent_policy,memory_budget_mib=scene.memory_budget_mib)
             warnings.update(diag["warnings"])
         pin=power(u,g);m,w=mask(p,g,lam);warnings.update(w)
         u=apply_mask(u,m,g);pout=power(u,g)
