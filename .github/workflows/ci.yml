@@ -25,7 +25,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Qt prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 ffmpeg xvfb xauth
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxcb-shape0 libxcb-randr0 libxcb-xfixes0 libxcb-sync1 libxcb-shm0 libxcb-render0 libxcb-util1 ffmpeg xvfb xauth
       - name: FFmpeg for Windows
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y --no-progress
@@ -63,7 +63,8 @@ jobs:
         run: |
           PIP_DISABLE_PIP_VERSION_CHECK=1 bash ./install.sh --offline wheelhouse
           sudo unshare -n -- sudo -u "$USER" "$(pwd)/.venv/bin/python" tools/offline_smoke.py offline-run
-          xvfb-run -a env QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1.5 .venv/bin/python tools/native_smoke.py native-screenshots
+          ldd "$(.venv/bin/python -c 'import PySide6,pathlib;print(pathlib.Path(PySide6.__file__).parent/"Qt/plugins/platforms/libqxcb.so")')"
+          xvfb-run -a env QT_DEBUG_PLUGINS=1 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1.5 .venv/bin/python tools/native_smoke.py native-screenshots
       - name: Environment inventory
         run: |
           python -m pip freeze
@@ -97,7 +98,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxcb-shape0 libxcb-randr0 libxcb-xfixes0 libxcb-sync1 libxcb-shm0 libxcb-render0 libxcb-util1 ffmpeg
       - name: Prepare exact local dependency wheelhouse
         run: python tools/wheelhouse.py prepare wheelhouse
       - name: Install using verified local wheels only

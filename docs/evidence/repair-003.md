@@ -1,0 +1,2 @@
+# Native Qt release gate failure and repair
+Observed run 47326390895, Ubuntu jobs failed at native XCB launch after hash-verified wheel installation and network namespace scientific execution succeeded. Job 145018516152: Qt platform plugin could not be initialized despite libxcb-cursor0 being present in install command. The broader Qt XCB runtime dependency set is now explicit, and ldd plus QT_DEBUG_PLUGINS exposes unresolved native libraries. No fallback to offscreen or skipped native gate. Reverification required on the repaired exact head.

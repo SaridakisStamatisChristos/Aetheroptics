@@ -24,7 +24,7 @@ bash ./install.sh
 ./aether.sh doctor --json
 ./aether.sh gui examples/double-slit.aopt.json
 ```
-On Ubuntu Qt may require libegl1, libgl1, libxkbcommon-x11-0 and libxcb-cursor0. FFmpeg and ffprobe are separately installed for MP4. No mandatory GPU or network during simulation.
+On Ubuntu Qt may require libegl1, libgl1, libxkbcommon-x11-0, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-render-util0, libxcb-xinerama0, libxcb-xkb1, libxcb-shape0, libxcb-randr0, libxcb-xfixes0, libxcb-sync1, libxcb-shm0, libxcb-render0 and libxcb-util1. FFmpeg and ffprobe are separately installed for MP4. No mandatory GPU or network during simulation.
 
 For offline preparation on the intended OS/Python, run `python tools/wheelhouse.py prepare wheelhouse` to resolve and hash all required wheels. Transfer the directory intact. Use `bash install.sh --offline wheelhouse` or `./install.ps1 -Offline -Wheelhouse wheelhouse`. The installer validates the wheel hashes and platform, disables package-index lookup, installs the enumerated wheels, and runs pip check. Network-isolation and platform evidence are recorded separately.
 
