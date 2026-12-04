@@ -37,8 +37,8 @@
             0,
             0.24
           ],
-          "front": "glass",
-          "back": "vacuum"
+          "front": "vacuum",
+          "back": "glass"
         },
         {
           "id": "screen",

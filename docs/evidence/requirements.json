@@ -2,151 +2,211 @@
   {
     "id": "AO-A1",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "pyproject.toml; capabilities.py; cli.py",
+    "tests": "test_cancellation_and_cli; CI install/build",
+    "remaining": "wheel and platform verification pending"
   },
   {
     "id": "AO-A2",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "models.py",
+    "tests": "test_validation.py; test_sellmeier_and_table",
+    "remaining": "migration, exact provenance, invalid-case completeness pending"
   },
   {
     "id": "AO-A3",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "numeric.py",
+    "tests": "test_direct_dft_and_parseval",
+    "remaining": "exact-head execution pending"
   },
   {
     "id": "AO-A4",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "storage.py; sdk.py",
+    "tests": "test_roundtrip_export_and_tamper; test_cancellation_and_cli",
+    "remaining": "fault-injected backup/recovery, resource and stale-worker gates incomplete"
   },
   {
     "id": "AO-A5",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "sdk.py; cli.py",
+    "tests": "test_straight_trace_and_opl; test_cancellation_and_cli",
+    "remaining": "offline and exit-code matrix pending"
   },
   {
     "id": "AO-B1",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "rays.py",
+    "tests": "test_geometry; test_geometry_seeded_scalar_oracle",
+    "remaining": "scale, grazing and overlap edge corpus pending"
   },
   {
     "id": "AO-B2",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "rays.py",
+    "tests": "test_snell_fresnel_and_reversal; test_straight_trace_and_opl",
+    "remaining": "critical and invalid-medium cases require full evidence"
   },
   {
     "id": "AO-B3",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "rays.py",
+    "tests": "test_snell_fresnel_and_reversal; test_observe_and_branch_budget",
+    "remaining": "multi-interface pruning and detector acceptance pending"
   },
   {
     "id": "AO-B4",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "rays.py; examples",
+    "tests": "test_all_examples",
+    "remaining": "independent prism, focus and dispersion metrics pending"
   },
   {
     "id": "AO-B5",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "paraxial.py",
+    "tests": "test_abcd",
+    "remaining": "external DCC reference comparison pending"
   },
   {
     "id": "AO-C1",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "wave.py",
+    "tests": "test_source_masks_and_gaussian",
+    "remaining": "mask refinement and complete power fixtures pending"
   },
   {
     "id": "AO-C2",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "wave.py",
+    "tests": "test_fraunhofer_direct_asymmetric",
+    "remaining": "Airy/slit/fringe minimum tolerances pending"
   },
   {
     "id": "AO-C3",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "wave.py",
+    "tests": "test_fourier_mode; test_evanescent; test_source_masks_and_gaussian",
+    "remaining": "high-angle adversarial and convergence evidence pending"
   },
   {
     "id": "AO-C4",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "wave.py",
+    "tests": "test_coherence_and_zero",
+    "remaining": "full plane-stack coherence composition integration pending"
   },
   {
     "id": "AO-C5",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "wave.py; sdk.py",
+    "tests": "test_all_examples",
+    "remaining": "refinement comparison and strict policy acceptance pending"
   },
   {
     "id": "AO-D1",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "analysis.py",
+    "tests": "test_source_masks_and_gaussian; test_coherence_and_zero",
+    "remaining": "MTF oracle, fringe widths and encircled energy acceptance pending"
   },
   {
     "id": "AO-D2",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "polarization.py",
+    "tests": "test_malus; test_jones_conventions",
+    "remaining": "zero-state ellipse and full order acceptance pending"
   },
   {
     "id": "AO-D3",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "polarization.py",
+    "tests": "test_zero_power_and_mixture",
+    "remaining": "crossed polarizer and physical cone verification pending"
   },
   {
     "id": "AO-D4",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "sdk.py",
+    "tests": "test_sweep",
+    "remaining": "focal and fringe parameter oracle sweeps pending"
   },
   {
     "id": "AO-D5",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "examples/",
+    "tests": "test_all_examples",
+    "remaining": "per-example analytic and UI perturbation evidence pending"
   },
   {
     "id": "AO-E1",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "gui.py",
+    "tests": "test_desktop_edit_undo_run",
+    "remaining": "native OS, file dialog, 150% scaling and stale-worker review pending"
   },
   {
     "id": "AO-E2",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "gui.py; render.py",
+    "tests": "test_desktop_edit_undo_run",
+    "remaining": "full snap, rotate, multi-select and ray selection acceptance pending"
   },
   {
     "id": "AO-E3",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "gui.py; render.py",
+    "tests": "test_desktop_edit_undo_run",
+    "remaining": "wave and polarization editor interaction acceptance pending"
   },
   {
     "id": "AO-E4",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "gui.py; sdk.py",
+    "tests": "test_sweep",
+    "remaining": "pinned compare plots, filters, keyboard and sweep UI evidence pending"
   },
   {
     "id": "AO-E5",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "render.py; gui.py; export.py",
+    "tests": "test_real_mp4",
+    "remaining": "timeline/keyframe UX and six reviewed visuals pending"
   },
   {
     "id": "AO-F1",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "export.py",
+    "tests": "test_roundtrip_export_and_tamper",
+    "remaining": "full data metadata and vector/text visual review pending"
   },
   {
     "id": "AO-F2",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "export.py",
+    "tests": "test_real_mp4",
+    "remaining": "three 10–20s 1080p films and exact-head evidence pending"
   },
   {
     "id": "AO-F3",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "install.sh; install.ps1; ci.yml",
+    "tests": "CI install/build",
+    "remaining": "offline hashes, platform-native install, screenshots pending"
   },
   {
     "id": "AO-F4",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "exchange.py",
+    "tests": "test_roundtrip_export_and_tamper",
+    "remaining": "sampled-series and research bundle, sibling independent fixtures pending"
   },
   {
     "id": "AO-F5",
     "status": "UNVERIFIED",
-    "reason": "Full acceptance not yet observed"
+    "implementation": "docs/evidence; ci.yml",
+    "tests": "full matrix",
+    "remaining": "all preceding acceptance gates, SBOM, benchmark and visual review pending"
   }
 ]

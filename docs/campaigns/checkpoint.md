@@ -1,0 +1,2 @@
+# Initial implementation checkpoint
+Branch: implementation/a-f-optical-studio. A–F implementation candidate committed; G–L intentionally not started. Read the acceptance ledger for exact open IDs. Independent analytical oracles are in tests; no executed CI results claimed here. Initial baseline was an empty repository. Native sandbox could not resolve GitHub, so connector commits and GitHub Actions provide the repository execution path. No application license inferred. Do not merge until owner authorizes and full gates close. 

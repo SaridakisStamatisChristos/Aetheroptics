@@ -171,7 +171,9 @@ def trace(scene,materials,cancel=None,progress=None):
             before,after=(obj.front,obj.back) if d@N<0 else (obj.back,obj.front)
         else:
             # At a convex boundary determine interior from the approaching point.
-            before,after=(obj.inside,obj.outside) if contains(obj,p,0.) or medium==obj.inside else (obj.outside,obj.inside)
+            center=np.asarray(obj.center if isinstance(obj,Circle) else np.mean(obj.vertices,axis=0))
+            if N@(center-end)>0:N=-N
+            before,after=(obj.outside,obj.inside) if d@N<0 else (obj.inside,obj.outside)
         if medium!=before:
             row["status"]="MEDIUM_MISMATCH";add(src,"unresolved",P);warnings.add("MEDIUM_MISMATCH");continue
         try:r,t,rs,rp=snell(d,N,n,index(materials[after],w))

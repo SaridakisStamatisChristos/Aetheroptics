@@ -38,8 +38,8 @@
             0,
             0.24
           ],
-          "front": "vacuum",
-          "back": "glass"
+          "front": "glass",
+          "back": "vacuum"
         }
       ]
     }

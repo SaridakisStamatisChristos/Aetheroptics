@@ -272,10 +272,13 @@ class Studio(QMainWindow):
         if self.thread is not None:return
         self.stop=threading.Event();self.thread=QThread();self.worker=Worker(self.revision,operation,self.stop)
         self.worker.moveToThread(self.thread);self.thread.started.connect(self.worker.execute)
-        self.worker.progress.connect(lambda p:self.progress.setValue(int(p*100)))
+        self.worker.progress.connect(self.on_progress)
         self.worker.finished.connect(self.finished);self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater);self.thread.finished.connect(self.thread_done)
         self.run_action.setEnabled(False);self.cancel_action.setEnabled(True);self.progress.setValue(0);self.thread.start()
+
+    @Slot(float)
+    def on_progress(self,p):self.progress.setValue(int(p*100))
 
     def start_run(self):
         p=self.project;e=self.current().id
