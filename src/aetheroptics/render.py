@@ -42,15 +42,17 @@ def figure(result,plane=None,reveal=1.,size=(12,6.75),dpi=160,scale="linear"):
             bx.barh(labels,[r["ledger"][k] for k in labels]);bx.set(xlabel="Power (W)",title="Power ledger")
         if reveal<1:ax.text(.01,.01,"Explanatory ray reveal",transform=ax.transAxes,fontsize=8)
     elif mode=="scalar_wave":
-        plane=plane or list(r["planes"])[-1];f=result.field(plane);x,y=axes(f.grid);I=np.abs(f.values)**2
+        plane=plane or list(r["planes"])[-1];f=result.intensity(plane);x,y=axes(f.grid);I=f.values
         ax=fig.add_subplot(121);bx=fig.add_subplot(122)
         ext=[x[0]-f.grid.dx_m/2,x[-1]+f.grid.dx_m/2,y[0]-f.grid.dy_m/2,y[-1]+f.grid.dy_m/2]
         unit="W/m²" if f.normalization=="power_W" else "normalized intensity"
-        if scale=="phase":
-            image=np.ma.masked_where(np.abs(f.values)<=np.max(np.abs(f.values))*1e-12,np.angle(f.values));label="Phase (rad)";cmap="twilight"
+        if scale=="phase" and r.get("representation")!="intensity_grid":
+            u=result.field(plane).values
+            image=np.ma.masked_where(np.abs(u)<=np.max(np.abs(u))*1e-12,np.angle(u));label="Phase (rad)";cmap="twilight"
         elif scale=="log":
             peak=I.max();image=10*np.log10(np.maximum(I/peak,1e-8)) if peak else np.full(I.shape,-80.);label="Relative intensity (dB; floor −80)";cmap="magma"
         else:image=I;label=unit;cmap="magma"
+        if scale=="phase" and r.get("representation")=="intensity_grid":label=unit+" (phase undefined)"
         im=ax.imshow(image,origin="lower",extent=ext,cmap=cmap,interpolation="nearest",aspect="equal")
         fig.colorbar(im,ax=ax,label=label);ax.set(xlabel="x (m)",ylabel="y (m)",title=plane)
         px,py=result.profile(plane);bx.plot(px,py,color="#008c92");bx.set(xlabel="x (m)",ylabel=unit,title="Central intensity profile")

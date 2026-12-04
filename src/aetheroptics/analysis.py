@@ -3,7 +3,10 @@ from .numeric import axes,frequencies,checked_field
 from .errors import DomainError
 
 def field_metrics(u,g):
-    I=np.abs(checked_field(u,g))**2;x,y=axes(g);X,Y=np.meshgrid(x,y)
+    return intensity_metrics(np.abs(checked_field(u,g))**2,g)
+
+def intensity_metrics(I,g):
+    I=checked_intensity(I,g);x,y=axes(g);X,Y=np.meshgrid(x,y)
     total=I.sum()
     if not total:return {"power":0.,"peak":0.,"centroid_m":None,"rms_radius_m":None,"fwhm_x_m":None,"encircled_energy":None}
     cx=float((I*X).sum()/total);cy=float((I*Y).sum()/total)
@@ -16,8 +19,17 @@ def field_metrics(u,g):
     return {"power":float(total*g.dx_m*g.dy_m),"peak":float(I.max()),"centroid_m":[cx,cy],"rms_radius_m":rms,"fwhm_x_m":fwhm,
             "encircled_energy":{"radius_m":bins.tolist(),"fraction":ee.tolist()}}
 
+def checked_intensity(I,g):
+    a=np.asarray(I)
+    if np.iscomplexobj(a) or a.shape!=(g.ny,g.nx) or not np.isfinite(a).all() or np.any(a<0):
+        raise DomainError("invalid intensity grid")
+    return a.astype(float,copy=False)
+
 def profile(u,g,axis="x",at_m=0.):
-    x,y=axes(g);I=np.abs(checked_field(u,g))**2
+    return intensity_profile(np.abs(checked_field(u,g))**2,g,axis,at_m)
+
+def intensity_profile(I,g,axis="x",at_m=0.):
+    x,y=axes(g);I=checked_intensity(I,g)
     if axis=="x":return x,I[np.argmin(abs(y-at_m)),:]
     if axis=="y":return y,I[:,np.argmin(abs(x-at_m))]
     raise DomainError("axis must be x or y")

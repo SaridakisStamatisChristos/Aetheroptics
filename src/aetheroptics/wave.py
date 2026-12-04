@@ -135,9 +135,10 @@ def incoherent(fields,weights):
     if any(x.shape!=a[0].shape or not np.isfinite(x).all() for x in a):raise DomainError("invalid incoherent samples")
     return sum(w*np.abs(x)**2 for w,x in zip(weights,a))
 
-def run_wave(scene,materials,cancel=None,progress=None):
+def _run_single(scene,materials,cancel=None,progress=None,initial=None):
     g=scene.grid;n=index(materials[scene.source.medium_id],scene.source.wavelength_m)
-    lam=scene.source.wavelength_m/n;u=source_field(scene.source,g,n)
+    lam=scene.source.wavelength_m/n;u=source_field(scene.source,g,n) if initial is None else checked_field(initial,g)
+    input_power=power(u,g)
     arrays={};planes={};warnings=set();z=0.
     for i,p in enumerate(scene.planes):
         if cancel and cancel():raise Cancelled("wave run cancelled")
@@ -153,4 +154,45 @@ def run_wave(scene,materials,cancel=None,progress=None):
         z=p.z_m
         if progress:progress((i+1)/len(scene.planes))
     return {"planes":planes,"wavelength_m":scene.source.wavelength_m,"medium_index":n,"normalization":scene.source.normalization,
-            "phase_convention":"exp(-i omega t)","warnings":sorted(warnings),"valid":not warnings},arrays
+            "phase_convention":"exp(-i omega t)","input_power":input_power,"representation":"complex_field","warnings":sorted(warnings),"valid":not warnings},arrays
+
+def run_wave(scene,materials,cancel=None,progress=None):
+    if not scene.components:
+        return _run_single(scene,materials,cancel,progress)
+    g=scene.grid;n=index(materials[scene.source.medium_id],scene.source.wavelength_m)
+    if scene.composition=="coherent":
+        u=source_field(scene.source,g,n)
+        for c in scene.components:
+            if cancel and cancel():raise Cancelled("coherent composition cancelled")
+            u+=math.sqrt(c.weight)*source_field(c.source,g,n)*np.exp(1j*c.phase_rad)
+        record,arrays=_run_single(scene,materials,cancel,progress,initial=u)
+        record["composition"]="coherent";record["coherence_group"]="group"
+        return record,arrays
+    sources=[(scene.source,1.)]+[(c.source,c.weight) for c in scene.components]
+    total={};records=[];warnings=set()
+    for i,(source,w) in enumerate(sources):
+        if cancel and cancel():raise Cancelled("incoherent composition cancelled")
+        sub=scene.model_copy(update={"source":source,"components":(),"composition":"coherent"})
+        def step(p):
+            if progress:progress((i+p)/len(sources))
+        record,arrays=_run_single(sub,materials,cancel,step)
+        for name,a in arrays.items():
+            value=w*np.abs(a)**2
+            if name in total:total[name]+=value
+            else:total[name]=value
+        records.append((w,record));warnings.update(record["warnings"])
+        del arrays
+    record=records[0][1].copy()
+    record["planes"]={}
+    for p in scene.planes:
+        rows=[(w,r["planes"][p.id]) for w,r in records]
+        meta=rows[0][1].copy()
+        meta["power"]=sum(w*x["power"] for w,x in rows)
+        meta["mask_loss"]=sum(w*x["mask_loss"] for w,x in rows)
+        meta["warnings"]=sorted(set(code for _,x in rows for code in x["warnings"]))
+        meta["propagation"]=None
+        meta["mode_propagation"]=[{"weight":w,"diagnostics":x["propagation"]} for w,x in rows]
+        record["planes"][p.id]=meta
+    record.update(representation="intensity_grid",composition="incoherent",phase_convention=None,
+                  input_power=sum(w*r["input_power"] for w,r in records),warnings=sorted(warnings),valid=not warnings)
+    return record,total

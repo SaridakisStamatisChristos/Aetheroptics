@@ -271,9 +271,9 @@ class Studio(QMainWindow):
         if event.inaxes is None or event.xdata is None or self.nav.mode:return
         if self.result and self.result.manifest["mode"]=="scalar_wave" and event.inaxes==self.canvas.figure.axes[0]:
             from .numeric import axes
-            plane=self.plane.currentText() or list(self.result.arrays)[-1];f=self.result.field(plane);x,y=axes(f.grid)
+            plane=self.plane.currentText() or list(self.result.arrays)[-1];f=self.result.intensity(plane);x,y=axes(f.grid)
             i=int(np.argmin(abs(y-event.ydata)));j=int(np.argmin(abs(x-event.xdata)));v=f.values[i,j]
-            self.probe.setText(f"x={x[j]:.6g} m; y={y[i]:.6g} m; U={v:.6g}; I={abs(v)**2:.6g}");return
+            self.probe.setText(f"x={x[j]:.6g} m; y={y[i]:.6g} m; I={v:.6g}" + ("; phase undefined" if self.result.record.get("representation")=="intensity_grid" else f"; U={self.result.field(plane).values[i,j]:.6g}"));return
         if self.current().mode=="ray" and event.inaxes==self.canvas.figure.axes[0] and self.selection():
             self.drag=(event.xdata,event.ydata,self.selected_components(),self.revision)
             if self.result:

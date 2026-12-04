@@ -222,6 +222,13 @@ class WaveSource(Model):
     tilt_rad: Vec=(0.,0.)
     waist_m: Pos=.00025
 
+class CoherentSource(Model):
+    id: ID
+    source: WaveSource
+    phase_rad: FiniteFloat=0.
+    coherence_group: ID="group"
+    weight: Nonneg=1.
+
 class Plane(Model):
     id: ID
     kind: Literal["detector","slit","double_slit","circle","annulus","rectangle","amplitude_grating","phase_grating","lens"]
@@ -254,13 +261,24 @@ class WaveScene(Model):
     id: ID
     mode: Literal["scalar_wave"]="scalar_wave"
     source: WaveSource
+    components: Annotated[tuple[CoherentSource,...],Field(max_length=8)]=()
+    composition: Literal["coherent","incoherent"]="coherent"
     grid: Grid
     planes: Annotated[tuple[Plane,...],Field(min_length=1,max_length=32)]
     propagation: Propagation=Propagation()
     seed: int=42
     @model_validator(mode="after")
     def check(self):
-        unique(self.planes)
+        unique(self.planes);unique(self.components)
+        for c in self.components:
+            if c.source.medium_id!=self.source.medium_id or c.source.normalization!=self.source.normalization:
+                raise ValueError("composition requires common medium and normalization")
+            if c.source.wavelength_m!=self.source.wavelength_m:
+                raise ValueError("initial plane stack requires one wavelength; broadband is reserved for later campaigns")
+        if self.composition=="coherent" and any(c.coherence_group!="group" for c in self.components):
+            raise ValueError("coherent composition requires the same coherence group")
+        if self.composition=="incoherent" and any(c.phase_rad!=0 for c in self.components):
+            raise ValueError("relative phase is not defined between incoherent sources")
         if any(a.z_m>b.z_m for a,b in zip(self.planes,self.planes[1:])):
             raise ValueError("planes must be ordered in z")
         if self.propagation.method in ("fraunhofer","focal_plane"):
@@ -271,7 +289,9 @@ class WaveScene(Model):
                 last=p.z_m
         n=self.grid.nx*self.propagation.padding_factor
         m=self.grid.ny*self.propagation.padding_factor
-        if max(n,m)>2048 or 112*n*m+32*self.grid.nx*self.grid.ny*len(self.planes)>512*1024**2:
+        retained=self.grid.nx*self.grid.ny*len(self.planes)
+        if self.propagation.method in ("fraunhofer","focal_plane"):retained+=n*m-self.grid.nx*self.grid.ny
+        if max(n,m)>2048 or 112*n*m+32*retained+32*self.grid.nx*self.grid.ny*len(self.components)>512*1024**2:
             raise ValueError("estimated working set exceeds resource limit")
         return self
 

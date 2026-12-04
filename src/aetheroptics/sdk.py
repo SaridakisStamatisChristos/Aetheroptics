@@ -11,7 +11,7 @@ from .rays import trace
 from .wave import run_wave,propagate
 from .paraxial import analyze,paraxial_matrix
 from .polarization import run_polarization,apply_jones
-from .analysis import field_metrics,profile,ray_detector_metrics
+from .analysis import field_metrics,profile,ray_detector_metrics,intensity_metrics,intensity_profile
 from .capabilities import capabilities
 from .errors import SchemaError,DomainError,Cancelled,ExportError
 
@@ -22,6 +22,14 @@ class Field:
     wavelength_m: float
     normalization: str
     medium_index: float = 1.
+
+@dataclass(frozen=True)
+class Intensity:
+    values: np.ndarray
+    grid: Grid
+    wavelength_m: float
+    normalization: str
+    medium_index: float
 
 class Result:
     def __init__(self,manifest,arrays):
@@ -40,9 +48,19 @@ class Result:
     def field(self,plane):
         r=self.record
         if plane not in self._arrays:raise DomainError("unknown field plane")
+        if r.get("representation")=="intensity_grid":raise DomainError("incoherent intensity has no complex field or phase")
         return Field(self._arrays[plane],Grid.model_validate(r["planes"][plane]["grid"]),r["wavelength_m"],r["normalization"],r["medium_index"])
+    def intensity(self,plane):
+        r=self.record
+        if plane not in self._arrays:raise DomainError("unknown intensity plane")
+        g=Grid.model_validate(r["planes"][plane]["grid"])
+        a=self._arrays[plane]
+        if r.get("representation")!="intensity_grid":
+            a=np.abs(a)**2
+            a=np.frombuffer(a.tobytes(),dtype=a.dtype).reshape(a.shape)
+        return Intensity(a,g,r["wavelength_m"],r["normalization"],r["medium_index"])
     def profile(self,plane,axis="x",at_m=0.):
-        f=self.field(plane);return profile(f.values,f.grid,axis,at_m)
+        f=self.intensity(plane);return intensity_profile(f.values,f.grid,axis,at_m)
 
 def validate(project):
     try:
@@ -73,12 +91,13 @@ def run(project,experiment_id=None,output_dir=None,cancel=None,progress=None):
         if record["ledger"]["unresolved"]>0:raise DomainError("incomplete trace: "+", ".join(record["warnings"]))
     elif isinstance(e,WaveScene):
         record,arrays=run_wave(e,mats,cancel,progress)
-        record["metrics"]={name:field_metrics(a,Grid.model_validate(record["planes"][name]["grid"])) for name,a in arrays.items()}
+        metric_fn=intensity_metrics if record.get("representation")=="intensity_grid" else field_metrics
+        record["metrics"]={name:metric_fn(a,Grid.model_validate(record["planes"][name]["grid"])) for name,a in arrays.items()}
         from .analysis import fringe_metrics
         if any(plane.kind=="double_slit" for plane in e.planes):
             for name,a in arrays.items():
                 if record["planes"][name]["kind"]!="detector":continue
-                g=Grid.model_validate(record["planes"][name]["grid"]);xx,yy=profile(a,g)
+                g=Grid.model_validate(record["planes"][name]["grid"]);xx,yy=(intensity_profile if record.get("representation")=="intensity_grid" else profile)(a,g)
                 extent=float(max(abs(xx.min()),abs(xx.max())))
                 record["metrics"][name]["fringes"]=fringe_metrics(xx,yy,(-extent,extent))
     elif isinstance(e,ParaxialTrain):

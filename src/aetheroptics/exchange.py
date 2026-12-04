@@ -83,7 +83,7 @@ def import_field(path):
     return Field(a,g,w,d["normalization"],n)
 
 def export_series(result,plane,path,axis="x"):
-    f=result.field(plane);x,y=result.profile(plane,axis)
+    f=result.intensity(plane);x,y=result.profile(plane,axis)
     stream=io.StringIO();w=csv.writer(stream);w.writerow(["coordinate_m","intensity"]);w.writerows(zip(x,y))
     m=manifest(result,"sampled_curve")
     m["datasets"]=[{"path":"profile.csv","dtype":"float64","shape":[len(x),2],"axes_units":["m","W/m2" if f.normalization=="power_W" else "normalized"],"axis":axis,

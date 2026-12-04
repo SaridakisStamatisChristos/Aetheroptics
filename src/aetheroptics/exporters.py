@@ -26,8 +26,10 @@ def export_result(result,format,path,overwrite=False,plane=None):
         if not result.arrays:raise CapabilityUnavailable("NPZ requires field arrays")
         arrays={"manifest_json":np.frombuffer(canonical(m),dtype=np.uint8)}
         for name,a in result.arrays.items():
-            f=result.field(name);x,y=axes(f.grid)
-            arrays.update({name+"_real":a.real,name+"_imag":a.imag,name+"_x_m":x,name+"_y_m":y})
+            f=result.intensity(name);x,y=axes(f.grid)
+            arrays.update({name+"_x_m":x,name+"_y_m":y})
+            if r.get("representation")=="intensity_grid":arrays[name+"_intensity"]=a
+            else:arrays.update({name+"_real":a.real,name+"_imag":a.imag})
         b=io.BytesIO();np.savez_compressed(b,**arrays);data=b.getvalue()
     elif format in ("svg","png"):
         b=io.BytesIO();f=figure(result,plane)
