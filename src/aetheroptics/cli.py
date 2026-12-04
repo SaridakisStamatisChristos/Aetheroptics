@@ -23,8 +23,10 @@ def parser():
     q=s.add_parser("convergence");q.add_argument("project");q.add_argument("--experiment",required=True);q.add_argument("--out",required=True)
     q=s.add_parser("export");q.add_argument("run");q.add_argument("--format",required=True);q.add_argument("--out",required=True);q.add_argument("--plane");q.add_argument("--overwrite",action="store_true")
     q=s.add_parser("render");q.add_argument("spec");q.add_argument("--out",required=True);q.add_argument("--overwrite",action="store_true")
-    q=s.add_parser("exchange-export");q.add_argument("run");q.add_argument("--plane");q.add_argument("--kind",choices=["field","series","capsule"],default="field");q.add_argument("--out",required=True)
+    q=s.add_parser("exchange-export");q.add_argument("run");q.add_argument("--plane");q.add_argument("--kind",choices=["field","intensity","series","capsule"],default="field");q.add_argument("--out",required=True)
     q=s.add_parser("exchange-inspect");q.add_argument("bundle")
+    q=s.add_parser("recover");q.add_argument("project")
+    q=s.add_parser("pending-runs");q.add_argument("directory")
     q=s.add_parser("gui");q.add_argument("project",nargs="?")
     return p
 
@@ -32,7 +34,7 @@ def main(argv=None):
     a=parser().parse_args(argv)
     try:
         c=a.command
-        if c=="doctor":out=capabilities()
+        if c=="doctor":out=capabilities(probe=True)
         elif c=="schema":
             out=Project.model_json_schema()
             if a.out:Path(a.out).write_text(json.dumps(out,indent=2),encoding="utf-8");return 0
@@ -54,19 +56,26 @@ def main(argv=None):
                 frames=timeline_frames(project,schedule)
             out={"path":str(render_video(r,a.out,spec.get("seconds",10),spec.get("fps",30),spec.get("width",1920),spec.get("height",1080),a.overwrite,frames=frames))}
         elif c=="exchange-export":
-            from .exchange import export_field,export_series,export_capsule
+            from .exchange import export_field,export_intensity,export_series,export_capsule
             result=open_run(a.run)
             if a.kind=="capsule":path=export_capsule(result,a.out)
             else:
                 if not a.plane:raise SchemaError("--plane required for field or series")
-                path=(export_field if a.kind=="field" else export_series)(result,a.plane,a.out)
+                path={"field":export_field,"intensity":export_intensity,"series":export_series}[a.kind](result,a.plane,a.out)
             out={"path":str(path)}
         elif c=="exchange-inspect":
-            from .exchange import read_bundle,import_field,import_series
+            from .exchange import read_bundle,import_field,import_intensity,import_series
             m,_=read_bundle(a.bundle)
             if m["kind"]=="complex_field":import_field(a.bundle)
             elif m["kind"]=="sampled_curve":import_series(a.bundle)
+            elif m["kind"]=="intensity_grid":import_intensity(a.bundle)
             out=m
+        elif c=="recover":
+            from .storage import recover_project
+            out={"recovered":recover_project(a.project).project_id}
+        elif c=="pending-runs":
+            from .storage import pending_runs
+            out={"incomplete":[str(p) for p in pending_runs(a.directory)]}
         elif c=="gui":
             if not capabilities()["gui"]:raise CapabilityUnavailable("install aetheroptics[gui]")
             from .gui import launch

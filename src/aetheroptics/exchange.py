@@ -5,7 +5,7 @@ import numpy as np
 from .models import Grid
 from .storage import canonical,digest,atomic_write
 from .errors import ExportError
-from .sdk import Field,export
+from .sdk import Field,Intensity,export
 
 SCHEMA="aether.exchange/1.0"
 MAX_BYTES=128*1024**2
@@ -42,7 +42,7 @@ def read_bundle(path):
                 raise ExportError("unsafe exchange bundle layout or size")
             if any((i.external_attr>>16)&0o170000==0o120000 for i in infos):raise ExportError("symlink exchange entry")
             m=json.loads(z.read("manifest.json"));canonical(m)
-            if m.get("schema")!=SCHEMA or m.get("units")!="SI" or m.get("kind") not in ("complex_field","sampled_curve","research_capsule"):
+            if m.get("schema")!=SCHEMA or m.get("units")!="SI" or m.get("kind") not in ("complex_field","intensity_grid","sampled_curve","research_capsule"):
                 raise ExportError("unsupported exchange schema")
             ds=m["datasets"];entries={d["path"]:d for d in ds}
             if len(entries)!=len(ds) or set(entries)!=set(names)-{"manifest.json"}:raise ExportError("dataset manifest mismatch")
@@ -111,3 +111,30 @@ def export_capsule(result,path):
             p=Path(tmp)/"fields.npz";export(result,"npz",p);files[p.name]=p.read_bytes()
     m["datasets"]=[{"path":name,"media_type":{"json":"application/json","csv":"text/csv","svg":"image/svg+xml","png":"image/png","npz":"application/zip"}[name.rsplit(".",1)[-1]],"provenance":"computed optical run"} for name in sorted(files)]
     return pack(m,files,path)
+
+def export_intensity(result,plane,path):
+    f=result.intensity(plane);buf=io.BytesIO();np.save(buf,f.values,allow_pickle=False)
+    m=manifest(result,"intensity_grid")
+    m["datasets"]=[{"path":"intensity.npy","dtype":"float64","shape":[f.grid.ny,f.grid.nx],
+          "axis_order":"yx","sampling":"centered_nodes","grid":f.grid.model_dump(),"axes_units":"m","frame":"transverse x,y",
+          "wavelength_m":f.wavelength_m,"medium_index":f.medium_index,"normalization":f.normalization,
+          "value_units":"W/m2" if f.normalization=="power_W" else "normalized","phase_convention":None}]
+    return pack(m,{"intensity.npy":buf.getvalue()},path)
+
+def import_intensity(path):
+    m,files=read_bundle(path)
+    if m["kind"]!="intensity_grid" or set(files)!={"intensity.npy"}:raise ExportError("not an intensity-grid bundle")
+    d=m["datasets"][0];raw=files["intensity.npy"]
+    if d.get("axis_order")!="yx" or d.get("sampling")!="centered_nodes" or d.get("axes_units")!="m" or d.get("frame")!="transverse x,y" or d.get("phase_convention") is not None:
+        raise ExportError("invalid intensity axis/frame or phase declaration")
+    g=Grid.model_validate(d["grid"]);b=io.BytesIO(raw)
+    if np.lib.format.read_magic(b)!=(1,0):raise ExportError("unsupported intensity header")
+    shape,fortran,dtype=np.lib.format.read_array_header_1_0(b)
+    if shape!=(g.ny,g.nx) or d.get("shape")!=list(shape) or d.get("dtype")!="float64" or dtype!=np.dtype("float64") or math.prod(shape)*dtype.itemsize!=len(raw)-b.tell():
+        raise ExportError("intensity shape/dtype mismatch")
+    a=np.load(io.BytesIO(raw),allow_pickle=False)
+    w,n=d["wavelength_m"],d["medium_index"];norm=d["normalization"]
+    if not np.isfinite(a).all() or np.any(a<0) or not all(type(v) in (float,int) and math.isfinite(v) and v>0 for v in (w,n)) or norm not in ("power_W","normalized") or d.get("value_units")!=("W/m2" if norm=="power_W" else "normalized"):
+        raise ExportError("invalid intensity values or optical metadata")
+    a=np.frombuffer(a.tobytes(),dtype=a.dtype).reshape(a.shape)
+    return Intensity(a,g,w,norm,n)
