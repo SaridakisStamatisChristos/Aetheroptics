@@ -28,6 +28,10 @@ AetherOptics joins an editable optical bench, scalar wave laboratory and polariz
 
 ## Actual desktop and scientific output
 
+<p align="center"><a href="https://github.com/SaridakisStamatisChristos/Aetheroptics/actions/runs/47327112747/artifacts/15837114878"><img src="docs/assets/desktop-double-slit.webp" width="360" alt="Actual downscaled Ubuntu double slit desktop screenshot"></a></p>
+
+*Actual baseline desktop screenshot. Click for full-resolution captures.*
+
 <img src="docs/assets/computed-profiles.svg" alt="Actual computed Airy and Young interference intensity profiles, central region" width="100%">
 
 *Computed data from the sealed baseline runs; plotted central samples, not an analytic substitute.*
@@ -115,7 +119,7 @@ SI units, float64 and complex128; optical path length is the segment sum of refr
 
 ## Observed performance and verification
 
-The six OS/Python jobs and the release-evidence job passed on baseline `961fbc4`. [Measured baseline workloads, raw artifact links and limitations](docs/evidence/baseline-47327112747.md). On that CI runner 4096 rays/40 surfaces took a median 1.53 s; 512² ASM 0.078 s; 10 s 1080p encoding 66.94 s. W4 was resource-blocked at default 512 MiB; the consolidation adds an explicit bounded setting. These are measurements, not comparative claims or guaranteed times.
+The six OS/Python jobs and the release-evidence job passed on baseline `961fbc4`. [Measured baseline workloads, raw artifact links and limitations](docs/evidence/baseline-47327112747.md). On that CI runner 4096 rays/40 surfaces took a median 1.53 s; 512² ASM 0.078 s; 10 s 1080p encoding 66.94 s. W4 was resource-blocked at default 512 MiB; the explicit 768 MiB budget repair passed the full 1024², padding 2, three-plane benchmark at a median 2.22 s. [Consolidation benchmark evidence](docs/evidence/consolidation-47329627149.md). These are measurements, not comparative claims or guaranteed times.
 
 ```bash
 python -m pip install '.[gui,test]'

@@ -9,3 +9,5 @@ Inspected actual PNG files from [Ubuntu desktop](https://github.com/SaridakisSta
 - Status: baseline visual review completed; repaired visuals require new artifact review. No human-user acceptance, golden-image corpus, or full SVG clipping review asserted.
 
 The scientific profile graphic uses the center-row intensity samples of the baseline Airy and double-slit sealed screen arrays, peak-normalized and rounded to six decimals. Only a central physical ROI is shown; the original fields and warnings remain in the run archive.
+
+The embedded desktop thumbnail is a downscaled lossy WebP derived from the actual Ubuntu double-slit PNG, SHA-256 `bca9205389768dc53e59708e512f78b6c3a0f03b5610d15dc463ab479cef01da`. Full resolution is in the linked artifact.

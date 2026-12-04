@@ -40,11 +40,11 @@
     "status": "PARTIAL",
     "implementation": "storage.py; sdk.py",
     "tests": "test_roundtrip_export_and_tamper; test_cancellation_and_cli",
-    "remaining": "Atomic recovery, tamper, stale worker, cancellation, writer exclusion, resource validation; exhaustive failure injection not established. New budget regression pending.",
+    "remaining": "Atomic recovery, tamper, stale worker, cancellation, writer exclusion and bounded memory regression verified on 58f9d6c; exhaustive failure injection not established.",
     "evidence": {
-      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
-      "run": 47327112747,
-      "scope": "Atomic recovery, tamper, stale worker, cancellation, writer exclusion, resource validation; exhaustive failure injection not established. New budget regression pending."
+      "revision": "58f9d6c8ed9cf02a2381e4944a66c5d1d6a03ff1",
+      "run": 47329627149,
+      "scope": "Atomic recovery, tamper, stale worker, cancellation, writer exclusion and bounded memory regression verified on 58f9d6c; exhaustive failure injection not established."
     }
   },
   {
@@ -352,11 +352,11 @@
     "status": "PARTIAL",
     "implementation": "docs/evidence; ci.yml",
     "tests": "full matrix",
-    "remaining": "All seven ancestor jobs green; W4 blocked by default cap on that revision; explicit bounded repair pending; full gate closure and visual review outstanding.",
+    "remaining": "First consolidation revision green, all W1–W7 measured. Exact-head post-visual-repair verification and remaining gate closure outstanding.",
     "evidence": {
-      "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
-      "run": 47327112747,
-      "scope": "All seven ancestor jobs green; W4 blocked by default cap on that revision; explicit bounded repair pending; full gate closure and visual review outstanding."
+      "revision": "58f9d6c8ed9cf02a2381e4944a66c5d1d6a03ff1",
+      "run": 47329627149,
+      "scope": "First consolidation revision green, all W1–W7 measured. Exact-head post-visual-repair verification and remaining gate closure outstanding."
     }
   }
 ]
