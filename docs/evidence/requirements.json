@@ -52,7 +52,7 @@
     "status": "PARTIAL",
     "implementation": "sdk.py; cli.py",
     "tests": "test_straight_trace_and_opl; test_cancellation_and_cli",
-    "remaining": "Installed CLI, SDK, straight OPL, offline runtime, exports; full CLI/SDK equivalence and exit/path matrix not established.",
+    "remaining": "New CLI/SDK equivalence, non-ASCII path and malformed spec tests pending exact-head execution; full exit code matrix remains.",
     "evidence": {
       "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
       "run": 47327112747,
@@ -244,11 +244,11 @@
     "status": "PARTIAL",
     "implementation": "gui.py",
     "tests": "test_desktop_edit_undo_run",
-    "remaining": "Six native launch/150% screenshots, editing and stale-worker tests; complete keyboard, dialog and lifecycle review remains.",
+    "remaining": "Baseline native launch passed but Windows constrained high-DPI plots clipped; compact view and actual title-bound assertion added, pending exact-head execution. Full keyboard/dialog lifecycle corpus remains.",
     "evidence": {
       "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
       "run": 47327112747,
-      "scope": "Six native launch/150% screenshots, editing and stale-worker tests; complete keyboard, dialog and lifecycle review remains."
+      "scope": "Baseline native smoke plus actual visual review identified clipping; see visual-review.md."
     }
   },
   {
@@ -292,11 +292,11 @@
     "status": "PARTIAL",
     "implementation": "render.py; gui.py; exporters.py",
     "tests": "test_real_mp4",
-    "remaining": "Six computed 1080p reference figures and SVG generated; visual inspection and golden tolerances not established.",
+    "remaining": "Actual six PNGs and native screenshots inspected; Windows clipping and low-contrast Airy/fringe review findings; responsive and log-gallery repair pending. Golden tolerances not established.",
     "evidence": {
       "revision": "961fbc42aa5890bbfe735fe3107d71c2999f612c",
       "run": 47327112747,
-      "scope": "Six computed 1080p reference figures and SVG generated; visual inspection and golden tolerances not established."
+      "scope": "Baseline artifacts 15837533913, 15837114878, 15838390596 visually inspected."
     }
   },
   {

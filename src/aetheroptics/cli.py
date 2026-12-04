@@ -9,7 +9,8 @@ def read_json(path):
     try:
         with open(path,"rb") as f:raw=f.read(4*1024**2+1)
         if len(raw)>4*1024**2:raise SchemaError("JSON exceeds size cap")
-        return json.loads(raw)
+        from .storage import strict_json
+        return strict_json(raw)
     except (OSError,ValueError) as e:raise SchemaError(str(e)) from e
 
 def parser():

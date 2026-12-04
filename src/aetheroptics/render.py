@@ -4,13 +4,13 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from .numeric import axes
 
-def figure(result,plane=None,reveal=1.,size=(12,6.75),dpi=160,scale="linear"):
+def figure(result,plane=None,reveal=1.,size=(12,6.75),dpi=160,scale="linear",stacked=False):
     m=result.manifest;r=m["record"];mode=m["mode"];e=m["configuration"]["experiment"]
     fig=Figure(figsize=size,dpi=dpi,layout="constrained",facecolor="#f4f7fa")
     FigureCanvasAgg(fig)
-    fig.suptitle("AETHEROPTICS  /  "+e["id"].replace("-"," ").upper(),fontsize=15,fontweight="bold",color="#18354b")
+    fig.suptitle("AETHEROPTICS  /  "+e["id"].replace("-"," ").upper(),fontsize=12 if stacked else 15,fontweight="bold",color="#18354b")
     if mode=="ray":
-        ax=fig.add_subplot(121);bx=fig.add_subplot(122)
+        ax=fig.add_subplot(211 if stacked else 121);bx=fig.add_subplot(212 if stacked else 122)
         for obj in e["elements"]:
             k=obj["kind"];color={"mirror":"#4d6378","lens":"#008c92","detector":"#bd781b","stop":"#212931","interface":"#6588bf"}.get(k,"#6588bf")
             if k=="circle":
@@ -49,7 +49,7 @@ def figure(result,plane=None,reveal=1.,size=(12,6.75),dpi=160,scale="linear"):
         if reveal<1:ax.text(.01,.01,"Explanatory ray reveal",transform=ax.transAxes,fontsize=8)
     elif mode=="scalar_wave":
         plane=plane or list(r["planes"])[-1];f=result.intensity(plane);x,y=axes(f.grid);I=f.values
-        ax=fig.add_subplot(121);bx=fig.add_subplot(122)
+        ax=fig.add_subplot(211 if stacked else 121);bx=fig.add_subplot(212 if stacked else 122)
         ext=[x[0]-f.grid.dx_m/2,x[-1]+f.grid.dx_m/2,y[0]-f.grid.dy_m/2,y[-1]+f.grid.dy_m/2]
         unit="W/m²" if f.normalization=="power_W" else "normalized intensity"
         if scale=="phase" and r.get("representation")!="intensity_grid":
@@ -60,11 +60,12 @@ def figure(result,plane=None,reveal=1.,size=(12,6.75),dpi=160,scale="linear"):
         else:image=I;label=unit;cmap="magma"
         if scale=="phase" and r.get("representation")=="intensity_grid":label=unit+" (phase undefined)"
         im=ax.imshow(image,origin="lower",extent=ext,cmap=cmap,interpolation="nearest",aspect="equal")
+        if scale=="log":im.set_clim(-80,0)
         fig.colorbar(im,ax=ax,label=label);ax.set(xlabel="x (m)",ylabel="y (m)",title=plane)
         px,py=result.profile(plane);bx.plot(px,py,color="#008c92");bx.set(xlabel="x (m)",ylabel=unit,title="Central intensity profile")
         bx.text(.04,.96,f"λ₀ = {f.wavelength_m*1e9:.2f} nm\nIntegral = {r['metrics'][plane]['power']:.5g}",transform=bx.transAxes,va="top")
     elif mode=="polarization":
-        ax=fig.add_subplot(121);bx=fig.add_subplot(122)
+        ax=fig.add_subplot(211 if stacked else 121);bx=fig.add_subplot(212 if stacked else 122)
         rows=r["elements"];j=min(len(rows)-1,int(max(0.,min(1.,reveal))*(len(rows)-1)))
         for k,style in ((0,"--"),(j,"-")):
             ell=rows[k]["ellipse"]

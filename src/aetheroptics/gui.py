@@ -61,7 +61,9 @@ class Studio(QMainWindow):
         self.editor=QPlainTextEdit();self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         ed=QWidget();l=QVBoxLayout(ed);l.addWidget(QLabel("Typed SI project JSON — Apply validates the entire revision."));l.addWidget(self.editor)
         apply=QPushButton("Apply validated revision");apply.clicked.connect(self.apply_json);l.addWidget(apply);self.tabs.addTab(ed,"Project source")
-        self.canvas=None;self.nav=None
+        self.canvas=None;self.nav=None;self.dock_widgets=[]
+        screen=self.screen() or QApplication.primaryScreen()
+        self.compact_plot=bool(screen and screen.availableGeometry().width()<1100)
         self.experiments=QComboBox();self.experiments.currentIndexChanged.connect(self.change_experiment)
         self.toolbar=self.addToolBar("Project");self.toolbar.setMovable(False)
         for label,slot,key in (("New",self.new_project,"Ctrl+N"),("Open",self.open_project,"Ctrl+O"),("Save",self.save,"Ctrl+S"),("Save as",self.save_as,"Ctrl+Shift+S")):
@@ -103,6 +105,13 @@ class Studio(QMainWindow):
         self.timeline_label=QLabel("Computed parameter keyframes; no optical-time interpolation");l.addWidget(self.timeline_label)
         b=QPushButton("Render local MP4");b.clicked.connect(self.start_video);l.addWidget(b);lower.addTab(video_panel,"Animation")
         self.dock("Analysis",lower,Qt.DockWidgetArea.BottomDockWidgetArea)
+        project_menu=self.menuBar().addMenu("Project")
+        for action in self.toolbar.actions():
+            if action.text() and not action.isSeparator():project_menu.addAction(action)
+        view_menu=self.menuBar().addMenu("View")
+        for dock in self.dock_widgets:view_menu.addAction(dock.toggleViewAction())
+        view_menu.addSeparator();focus=view_menu.addAction("Focus plot");focus.triggered.connect(self.focus_plot)
+        if self.compact_plot:self.focus_plot()
         self.compare_canvas=FigureCanvasQTAgg(Figure(figsize=(8,4)));self.tabs.addTab(self.compare_canvas,"Comparison")
         self.statusBar().showMessage("Local CPU • SI • No network required")
         self.refresh();self.undo_stack.setClean()
@@ -113,7 +122,11 @@ class Studio(QMainWindow):
         self.toolbar.addAction(a);return a
 
     def dock(self,title,widget,area):
-        d=QDockWidget(title,self);d.setObjectName(title);d.setWidget(widget);self.addDockWidget(area,d);return d
+        d=QDockWidget(title,self);d.setObjectName(title);d.setWidget(widget);self.addDockWidget(area,d);self.dock_widgets.append(d);return d
+
+    def focus_plot(self):
+        for dock in self.dock_widgets:dock.hide()
+        self.statusBar().showMessage("Plot focus • restore Components, Inspector or Analysis from View")
 
     def current(self):
         i=max(0,self.experiments.currentIndex());return self.project.experiments[i]
@@ -277,7 +290,7 @@ class Studio(QMainWindow):
         if self.result:
             plane=self.plane.currentText() or None
             if self.result.manifest["mode"]=="scalar_wave" and plane not in self.result.arrays:plane=None
-            fig=figure(self.result,plane=plane,size=(8,4.5),dpi=110,scale=self.scale.currentText())
+            fig=figure(self.result,plane=plane,size=(7,8) if self.compact_plot else (8,4.5),dpi=110,scale=self.scale.currentText(),stacked=self.compact_plot)
         else:
             fig=Figure(figsize=(8,4.5),layout="constrained");ax=fig.add_subplot(111)
             e=self.current()
@@ -294,7 +307,7 @@ class Studio(QMainWindow):
                 z0,z1,x0,x1=e.bounds_m;ax.set(xlim=(z0,z1),ylim=(x0,x1),xlabel="z (m)",ylabel="x (m)",title="Editable bench — select component and drag");ax.set_aspect("equal")
                 if len(data["elements"])+len(data["sources"])<12:ax.legend(fontsize=7)
             else:ax.text(.5,.5,"Configure the experiment, then Run",ha="center",va="center",transform=ax.transAxes);ax.axis("off")
-        self.canvas=FigureCanvasQTAgg(fig);self.nav=NavigationToolbar2QT(self.canvas,self)
+        self.canvas=FigureCanvasQTAgg(fig);self.canvas.setMinimumSize(160,160);self.nav=NavigationToolbar2QT(self.canvas,self)
         self.plotlayout.addWidget(self.nav);self.plotlayout.addWidget(self.canvas,1)
         self.canvas.mpl_connect("button_press_event",self.press_plot);self.canvas.mpl_connect("button_release_event",self.release_plot)
 

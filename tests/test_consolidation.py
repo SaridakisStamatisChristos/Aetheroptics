@@ -27,3 +27,23 @@ def test_branch_ancestry_not_prefix():
     assert related_segments(rows,"s-1R")=={"s-1","s-1R","s-1RR"}
     assert related_segments(rows,"s-10")=={"s-10","s-10R"}
     assert related_segments(rows,"missing")==set()
+
+
+def test_cli_duplicate_spec_and_nonascii_path(tmp_path):
+    import json,subprocess,sys
+    from pathlib import Path
+    from aetheroptics import load_project
+    from aetheroptics.storage import save_project
+    from aetheroptics.sdk import open_run
+    root=Path(__file__).resolve().parents[1]
+    p=load_project(root/"examples"/"thin-lens.aopt.json")
+    path=tmp_path/"optical project δοκιμή.json";save_project(p,path)
+    out=tmp_path/"sealed result"
+    cmd=[sys.executable,"-m","aetheroptics"]
+    c=subprocess.run(cmd+["run",str(path),"--out",str(out),"--json"],capture_output=True,text=True,encoding="utf-8")
+    assert c.returncode==0,c.stderr
+    assert json.loads(c.stdout)["status"]=="COMPLETED"
+    assert open_run(out).record==run(p).record
+    bad=tmp_path/"duplicate.json";bad.write_text('{"path":["elements",0,"focal_m"],"path":[]}',encoding="utf-8")
+    c=subprocess.run(cmd+["sweep",str(path),"--spec",str(bad),"--out",str(tmp_path/"bad")],capture_output=True,text=True,encoding="utf-8")
+    assert c.returncode==2 and not (tmp_path/"bad").exists()

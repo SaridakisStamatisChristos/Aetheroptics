@@ -29,3 +29,16 @@ def test_stale_worker_result_does_not_publish():
     w.revision+=1;w.finished(old,r,None)
     assert w.result is None
     w.close();app.processEvents()
+
+
+def test_focus_plot_docks_remain_accessible():
+    from PySide6.QtWidgets import QApplication
+    from aetheroptics.gui import Studio
+    app=QApplication.instance() or QApplication([])
+    w=Studio();w.show();app.processEvents()
+    w.focus_plot();app.processEvents()
+    assert all(not d.isVisible() for d in w.dock_widgets)
+    assert w.run_action.isEnabled()
+    w.dock_widgets[0].toggleViewAction().trigger();app.processEvents()
+    assert w.dock_widgets[0].isVisible()
+    w.undo_stack.setClean();w.close();app.processEvents()

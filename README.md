@@ -28,6 +28,10 @@ AetherOptics joins an editable optical bench, scalar wave laboratory and polariz
 
 ## Actual desktop and scientific output
 
+<img src="docs/assets/computed-profiles.svg" alt="Actual computed Airy and Young interference intensity profiles, central region" width="100%">
+
+*Computed data from the sealed baseline runs; plotted central samples, not an analytic substitute.*
+
 The [verified baseline run](https://github.com/SaridakisStamatisChristos/Aetheroptics/actions/runs/47327112747) produced actual native screenshots and computed graphics, not mockups. Open the following archives and extract the named files:
 
 | Artifact | Actual contents |
@@ -36,7 +40,7 @@ The [verified baseline run](https://github.com/SaridakisStamatisChristos/Aethero
 | [Ubuntu desktop screenshots](https://github.com/SaridakisStamatisChristos/Aetheroptics/actions/runs/47327112747/artifacts/15837114878) | Same three native views at 150% scaling |
 | [Scientific gallery and films](https://github.com/SaridakisStamatisChristos/Aetheroptics/actions/runs/47327112747/artifacts/15837533913) | Six calculated PNG/SVG figures: reflection, prism, thin lens, Airy, interference and quarter-wave; three full 1080p MP4s |
 
-These GitHub archives have a retention limit. Reproduce the gallery locally with `python tools/release_evidence.py gallery` from the installed environment, or capture actual Qt windows with `python tools/native_smoke.py screenshots` on a graphical desktop. The banner is original illustrative artwork, not a screenshot. Automated generation does not establish human visual review.
+These GitHub archives have a retention limit. Reproduce the gallery locally with `python tools/release_evidence.py gallery` from the installed environment, or capture actual Qt windows with `python tools/native_smoke.py screenshots` on a graphical desktop. The banner is original illustrative artwork, not a screenshot. [Visual review and responsive-layout repair](docs/evidence/visual-review.md) records the baseline Windows clipping issue and how it is being addressed.
 
 ## Architecture
 
