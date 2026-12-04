@@ -117,47 +117,25 @@ def open_run(path):
     m,a=inspect_run(path);return Result(m,a)
 
 def sweep(project,spec,output_dir,cancel=None,progress=None):
-    p=validate(project);raw=p.model_dump(mode="json")
-    if set(spec)-{"experiment","path","values","metric"}:raise SchemaError("unsupported sweep key")
-    eid=spec.get("experiment",p.experiments[0].id)
-    ids=[e.id for e in p.experiments]
-    if eid not in ids:raise SchemaError("unknown sweep experiment")
-    path=spec.get("path",[]);values=spec.get("values",[])
-    if not isinstance(path,list) or not path or len(path)>8 or not isinstance(values,list) or not 1<=len(values)<=128:
-        raise SchemaError("invalid bounded sweep specification")
-    if not all(type(v) in (float,int) and np.isfinite(v) for v in values):raise SchemaError("finite numeric sweep values required")
-    if path[0] in ("id","mode","seed"):raise SchemaError("not a scientific parameter")
-    def modify(v):
-        data=copy.deepcopy(raw);target=data["experiments"][ids.index(eid)]
-        try:
-            for k in path[:-1]:
-                if type(k) is int and isinstance(target,list) and 0<=k<len(target):target=target[k]
-                elif isinstance(k,str) and isinstance(target,dict) and k in target:target=target[k]
-                else:raise KeyError(k)
-            key=path[-1]
-            if type(key) is int and isinstance(target,list) and 0<=key<len(target):old=target[key]
-            elif isinstance(key,str) and isinstance(target,dict) and key in target:old=target[key]
-            else:raise KeyError(key)
-            if type(old) not in (int,float):raise KeyError(key)
-            target[key]=v
-        except (KeyError,IndexError,TypeError) as e:raise SchemaError("invalid typed sweep path") from e
-        return validate(data)
-    projects=[modify(v) for v in values]
+    from .sweeps import compile_schedule,metric_value
+    from .errors import OpticalError
+    s,eid,schedule=compile_schedule(project,spec)
     out=Path(output_dir);out.mkdir(parents=True,exist_ok=False)
     members=[]
     try:
-        for i,(v,p2) in enumerate(zip(values,projects)):
+        for i,(values,p2) in enumerate(schedule):
             check_cancel(cancel);dest=out/f"{i:04d}"
+            row={"index":i,"value":values[0] if len(values)==1 else list(values),"parameters":[{"path":list(a.path),"value":v} for a,v in zip(s.axes,values)]}
             try:
                 r=run(p2,eid,dest,cancel)
-                metric=r.record.get("metrics",r.record)
-                if spec.get("metric"):
-                    for k in spec["metric"]:metric=metric[k]
-                members.append({"index":i,"value":v,"status":"COMPLETED","run":dest.name,"metric":metric})
+                row.update(status="COMPLETED",run=dest.name,configuration_sha256=r.manifest["configuration_sha256"])
+                try:row["metric"]=metric_value(r.record,s.metric)
+                except SchemaError as e:row.update(metric=None,metric_reason=str(e))
             except Cancelled:raise
-            except (DomainError,SchemaError,KeyError) as e:members.append({"index":i,"value":v,"status":"FAILED","reason":str(e)})
-            if progress:progress((i+1)/len(values))
-    finally:atomic_write(out/"index.json",canonical({"spec":spec,"members":members,"complete":len(members)==len(values)}))
+            except OpticalError as e:row.update(status="FAILED",reason=str(e),code=e.code)
+            members.append(row)
+            if progress:progress((i+1)/len(schedule))
+    finally:atomic_write(out/"index.json",canonical({"spec":s.model_dump(mode="json"),"members":members,"complete":len(members)==len(schedule)}))
     return members
 
 def convergence(project,experiment_id,output_dir,cancel=None):

@@ -48,15 +48,10 @@ def main(argv=None):
             spec=read_json(a.spec);root=Path(a.spec).parent
             project=load_project(root/spec["project"]);r=run(project,spec.get("experiment"));frames=None
             if "sweep" in spec:
-                import copy
-                e=spec.get("experiment",project.experiments[0].id)
-                frames=[]
-                for v in spec["sweep"]["values"]:
-                    data=project.model_dump(mode="json");target=next(x for x in data["experiments"] if x["id"]==e)
-                    path=spec["sweep"]["path"]
-                    for key in path[:-1]:target=target[key]
-                    if type(target[path[-1]]) not in (int,float):raise SchemaError("non-numeric animation target")
-                    target[path[-1]]=v;frames.append(run(validate(data),e))
+                from .sweeps import timeline_frames
+                schedule=dict(spec["sweep"])
+                if spec.get("experiment"):schedule["experiment"]=spec["experiment"]
+                frames=timeline_frames(project,schedule)
             out={"path":str(render_video(r,a.out,spec.get("seconds",10),spec.get("fps",30),spec.get("width",1920),spec.get("height",1080),a.overwrite,frames=frames))}
         elif c=="exchange-export":
             from .exchange import export_field,export_series,export_capsule
