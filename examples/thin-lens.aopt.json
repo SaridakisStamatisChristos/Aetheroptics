@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "thin-lens",
+  "title": "thin lens",
+  "units": "SI",
+  "experiments": [
+    {
+      "id": "thin-lens",
+      "mode": "ray",
+      "bounds_m": [
+        -0.4,
+        0.5,
+        -0.25,
+        0.25
+      ],
+      "sources": [
+        {
+          "id": "source",
+          "kind": "collimated_line",
+          "p": [
+            -0.3,
+            0
+          ],
+          "angle_rad": 0,
+          "power_W": 1,
+          "count": 21,
+          "width_m": 0.03
+        }
+      ],
+      "elements": [
+        {
+          "id": "lens",
+          "kind": "lens",
+          "a": [
+            0,
+            -0.05
+          ],
+          "b": [
+            0,
+            0.05
+          ],
+          "focal_m": 0.1
+        },
+        {
+          "id": "screen",
+          "kind": "detector",
+          "a": [
+            0.1,
+            -0.05
+          ],
+          "b": [
+            0.1,
+            0.05
+          ]
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "kind": "constant",
+      "id": "vacuum",
+      "n": 1
+    }
+  ]
+}

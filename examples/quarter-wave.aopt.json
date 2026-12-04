@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "quarter-wave",
+  "title": "quarter wave",
+  "units": "SI",
+  "experiments": [
+    {
+      "id": "quarter-wave",
+      "mode": "polarization",
+      "input": [
+        [
+          0.7071067811865476,
+          0
+        ],
+        [
+          0.7071067811865476,
+          0
+        ]
+      ],
+      "elements": [
+        {
+          "id": "waveplate",
+          "kind": "quarter_wave"
+        },
+        {
+          "id": "analyzer",
+          "kind": "polarizer",
+          "angle_rad": 1.5707963267948966
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "kind": "constant",
+      "id": "vacuum",
+      "n": 1
+    }
+  ]
+}

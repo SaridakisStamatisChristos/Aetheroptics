@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "tir",
+  "title": "tir",
+  "units": "SI",
+  "experiments": [
+    {
+      "id": "tir",
+      "mode": "ray",
+      "bounds_m": [
+        -0.4,
+        0.5,
+        -0.25,
+        0.25
+      ],
+      "sources": [
+        {
+          "id": "source",
+          "kind": "single",
+          "p": [
+            -0.06,
+            -0.13
+          ],
+          "angle_rad": 1.0471975511965976,
+          "power_W": 1,
+          "medium_id": "glass"
+        }
+      ],
+      "elements": [
+        {
+          "id": "interface",
+          "kind": "interface",
+          "a": [
+            0,
+            -0.24
+          ],
+          "b": [
+            0,
+            0.24
+          ],
+          "front": "vacuum",
+          "back": "glass"
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "kind": "constant",
+      "id": "vacuum",
+      "n": 1
+    },
+    {
+      "kind": "constant",
+      "id": "glass",
+      "n": 1.5
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "project": "quarter-wave.aopt.json",
+  "seconds": 10,
+  "fps": 30,
+  "sweep": {
+    "path": [
+      "elements",
+      0,
+      "angle_rad"
+    ],
+    "values": [
+      0,
+      0.15,
+      0.3,
+      0.45,
+      0.6,
+      0.75,
+      1
+    ]
+  }
+}
