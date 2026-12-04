@@ -18,12 +18,14 @@ jobs:
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - name: Qt prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 ffmpeg xvfb xauth
       - name: FFmpeg for Windows
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y --no-progress
@@ -44,6 +46,24 @@ jobs:
           python -m aetheroptics export outputs/young --format png --out young.png
           python -m aetheroptics export outputs/young --format npz --out young.npz
           python -m aetheroptics inspect outputs/young --json
+      - name: Prepare resolved local wheels
+        run: python tools/wheelhouse.py prepare wheelhouse
+      - name: Native Windows installer from local wheels
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PIP_DISABLE_PIP_VERSION_CHECK='1'
+          ./install.ps1 -Offline -Wheelhouse wheelhouse
+          ./.venv/Scripts/python.exe tools/offline_smoke.py offline-run
+          $env:QT_QPA_PLATFORM='windows'
+          $env:QT_SCALE_FACTOR='1.5'
+          ./.venv/Scripts/python.exe tools/native_smoke.py native-screenshots
+      - name: Native Ubuntu installer from local wheels and network namespace smoke
+        if: runner.os == 'Linux'
+        run: |
+          PIP_DISABLE_PIP_VERSION_CHECK=1 bash ./install.sh --offline wheelhouse
+          sudo unshare -n -- sudo -u "$USER" "$(pwd)/.venv/bin/python" tools/offline_smoke.py offline-run
+          xvfb-run -a env QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1.5 .venv/bin/python tools/native_smoke.py native-screenshots
       - name: Environment inventory
         run: |
           python -m pip freeze
@@ -61,6 +81,9 @@ jobs:
             dist/
             sbom.json
             resolved-requirements.txt
+            wheelhouse/lock.json
+            offline-run/manifest.json
+            native-screenshots/
   release-evidence:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -69,6 +92,8 @@ jobs:
       QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -84,6 +109,8 @@ jobs:
           ./aether.sh run examples/double-slit.aopt.json --out offline-run
       - name: Generate and decode all three full-length 1080p films and six reference figures
         run: .venv/bin/python tools/release_evidence.py release-evidence
+      - name: Measure declared base CPU workloads
+        run: .venv/bin/python benchmarks/run.py --suite base --json benchmark-results.json
       - uses: actions/upload-artifact@v5
         with:
           name: release-media-and-offline-evidence
@@ -92,3 +119,4 @@ jobs:
             offline-run/manifest.json
             wheelhouse/lock.json
             offline-sbom.json
+            benchmark-results.json
