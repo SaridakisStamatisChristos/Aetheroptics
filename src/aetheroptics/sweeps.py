@@ -98,7 +98,7 @@ def timeline_frames(project,spec,cancel=None,progress=None):
         key=project_hash(p)
         if key not in cache:
             result=run(p,eid,cancel=cancel)
-            size+=sum(a.nbytes for a in result.arrays.values())
+            size+=result.memory_bytes
             if size>256*1024**2:raise ResourceLimitError("timeline retained field cap; reduce grid or keyframes")
             cache[key]=result
         frames.append(cache[key])

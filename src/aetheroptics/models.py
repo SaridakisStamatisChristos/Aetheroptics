@@ -90,7 +90,7 @@ class Grid(Model):
     y0_m: Literal[0.0] = 0.0
     @model_validator(mode="after")
     def check(self):
-        if not all(math.isfinite(v) and v>0 for v in (self.nx*self.dx_m,self.ny*self.dy_m,self.dx_m*self.dy_m,1/(self.nx*self.dx_m),1/(self.ny*self.dy_m))):
+        if min(self.nx*self.dx_m,self.ny*self.dy_m,self.dx_m*self.dy_m)<=0 or not all(math.isfinite(v) and v>0 for v in (self.nx*self.dx_m,self.ny*self.dy_m,self.dx_m*self.dy_m,1/(self.nx*self.dx_m),1/(self.ny*self.dy_m))):
             raise ValueError("grid extent or quadrature outside numeric range")
         if self.nx%2 or self.ny%2:
             raise ValueError("only even grid sizes supported")
@@ -240,6 +240,7 @@ class Plane(Model):
     kind: Literal["detector","slit","double_slit","circle","annulus","rectangle","amplitude_grating","phase_grating","lens"]
     z_m: Nonneg
     incoming: Propagation|None=None
+    incoherent_psf: bool=False
     width_m: Pos=.0001
     height_m: Pos=.001
     separation_m: Pos=.0005
@@ -250,6 +251,7 @@ class Plane(Model):
     focal_m: FiniteFloat=.1
     @model_validator(mode="after")
     def check(self):
+        if self.incoherent_psf and self.kind!="detector":raise ValueError("PSF declaration requires a detector plane")
         if self.kind=="annulus" and self.inner_radius_m>=self.radius_m:
             raise ValueError("invalid annulus")
         if self.kind=="double_slit" and self.separation_m<self.width_m:

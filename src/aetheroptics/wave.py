@@ -151,10 +151,13 @@ def _run_single(scene,materials,cancel=None,progress=None,initial=None):
         u=apply_mask(u,m,g);pout=power(u,g)
         if (scene.propagation.sampling_policy=="strict" or policy.sampling_policy=="strict") and warnings:raise SamplingError(", ".join(sorted(warnings)))
         arrays[p.id]=u.copy()
-        planes[p.id]={"grid":g.model_dump(),"z_m":p.z_m,"kind":p.kind,"power":pout,"mask_loss":pin-pout,"propagation":diag,"warnings":w}
+        threshold=float(np.max(np.abs(u))*1e-12)
+        planes[p.id]={"grid":g.model_dump(),"z_m":p.z_m,"kind":p.kind,"power":pout,"mask_loss":pin-pout,"propagation":diag,"warnings":w,
+                      "incoherent_psf":p.incoherent_psf,"phase_threshold_amplitude":threshold,"phase_valid_samples":int(np.count_nonzero(np.abs(u)>threshold))}
         z=p.z_m
         if progress:progress((i+1)/len(scene.planes))
-    return {"planes":planes,"wavelength_m":scene.source.wavelength_m,"medium_index":n,"normalization":scene.source.normalization,
+    ledger=wave_ledger(input_power,planes)
+    return {"planes":planes,"power_ledger":ledger,"wavelength_m":scene.source.wavelength_m,"medium_index":n,"normalization":scene.source.normalization,
             "phase_convention":"exp(-i omega t)","input_power":input_power,"representation":"complex_field","warnings":sorted(warnings),"valid":not warnings},arrays
 
 def run_wave(scene,materials,cancel=None,progress=None):
@@ -192,8 +195,24 @@ def run_wave(scene,materials,cancel=None,progress=None):
         meta["mask_loss"]=sum(w*x["mask_loss"] for w,x in rows)
         meta["warnings"]=sorted(set(code for _,x in rows for code in x["warnings"]))
         meta["propagation"]=None
+        meta["phase_threshold_amplitude"]=None;meta["phase_valid_samples"]=0
         meta["mode_propagation"]=[{"weight":w,"diagnostics":x["propagation"]} for w,x in rows]
         record["planes"][p.id]=meta
     record.update(representation="intensity_grid",composition="incoherent",phase_convention=None,
                   input_power=sum(w*r["input_power"] for w,r in records),warnings=sorted(warnings),valid=not warnings)
+    record["power_ledger"]=wave_ledger(record["input_power"],record["planes"])
     return record,total
+
+def wave_ledger(input_power,planes):
+    mask_loss=math.fsum(p["mask_loss"] for p in planes.values())
+    crop_loss=0.;spectral_loss=0.
+    for p in planes.values():
+        rows=p.get("mode_propagation",[{"weight":1.,"diagnostics":p.get("propagation")}])
+        for row in rows:
+            d=row["diagnostics"]
+            if d:
+                crop_loss+=row["weight"]*d.get("crop_loss",0.)
+                spectral_loss+=row["weight"]*d.get("spectral_loss",0.)
+    final=list(planes.values())[-1]["power"]
+    residual=input_power-mask_loss-crop_loss-spectral_loss-final
+    return {"input":input_power,"mask_loss":mask_loss,"crop_loss":crop_loss,"spectral_loss":spectral_loss,"final":final,"residual":residual}

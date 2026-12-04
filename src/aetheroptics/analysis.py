@@ -8,7 +8,7 @@ def field_metrics(u,g):
 def intensity_metrics(I,g):
     I=checked_intensity(I,g);x,y=axes(g);X,Y=np.meshgrid(x,y)
     total=I.sum()
-    if not total:return {"power":0.,"peak":0.,"centroid_m":None,"rms_radius_m":None,"fwhm_x_m":None,"encircled_energy":None}
+    if not total:return {"power":0.,"peak":0.,"centroid_m":None,"rms_radius_m":None,"fwhm_x_m":None,"encircled_energy":None,"undefined_reason":"zero integrated intensity"}
     cx=float((I*X).sum()/total);cy=float((I*Y).sum()/total)
     r=np.hypot(X-cx,Y-cy);rms=float(np.sqrt((I*r*r).sum()/total))
     order=np.argsort(r.ravel());rr=r.ravel()[order];cumulative=np.cumsum(I.ravel()[order])/total
@@ -17,7 +17,7 @@ def intensity_metrics(I,g):
     line=I[np.argmin(abs(y-cy))]
     fwhm=half_max_width(x,line)
     return {"power":float(total*g.dx_m*g.dy_m),"peak":float(I.max()),"centroid_m":[cx,cy],"rms_radius_m":rms,"fwhm_x_m":fwhm,
-            "encircled_energy":{"radius_m":bins.tolist(),"fraction":ee.tolist()}}
+            "encircled_energy":{"radius_m":bins.tolist(),"fraction":ee.tolist()},"width_undefined_reason":"half maximum is not bracketed by the sampled profile" if fwhm is None else None}
 
 def checked_intensity(I,g):
     a=np.asarray(I)
@@ -43,7 +43,7 @@ def mtf(psf,g):
 def ray_detector_metrics(det):
     w=np.array([h["power_W"] for h in det["hits"]]);x=np.array([h["coordinate_m"] for h in det["hits"]]);p=w.sum()
     c=float(x@w/p) if p else None
-    return {"power_W":float(p),"centroid_m":c,"rms_m":float(np.sqrt(((x-c)**2)@w/p)) if p else None}
+    return {"power_W":float(p),"centroid_m":c,"rms_m":float(np.sqrt(((x-c)**2)@w/p)) if p else None,"undefined_reason":None if p else "zero detected power"}
 
 def half_max_width(x,values):
     x=np.asarray(x);v=np.asarray(values)

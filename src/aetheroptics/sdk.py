@@ -40,6 +40,8 @@ class Result:
             # bytes-backed ndarray cannot be made writable by toggling flags.
             self._arrays[name]=np.frombuffer(a.tobytes(),dtype=a.dtype).reshape(a.shape)
     @property
+    def memory_bytes(self):return len(self._manifest)+sum(a.nbytes for a in self._arrays.values())
+    @property
     def manifest(self):return json.loads(self._manifest)
     @property
     def record(self):return self.manifest["record"]
@@ -61,6 +63,16 @@ class Result:
         return Intensity(a,g,r["wavelength_m"],r["normalization"],r["medium_index"])
     def profile(self,plane,axis="x",at_m=0.):
         f=self.intensity(plane);return intensity_profile(f.values,f.grid,axis,at_m)
+    def mtf(self,plane):
+        if not self.record["planes"][plane].get("incoherent_psf"):
+            raise DomainError("MTF requires an explicitly declared shift-invariant incoherent PSF")
+        from .analysis import mtf
+        f=self.intensity(plane)
+        return mtf(f.values,f.grid)
+    def phase_mask(self,plane):
+        f=self.field(plane);threshold=self.record["planes"][plane].get("phase_threshold_amplitude",float(np.max(np.abs(f.values))*1e-12))
+        a=np.abs(f.values)>threshold
+        return np.frombuffer(a.tobytes(),dtype=a.dtype).reshape(a.shape)
 
 def validate(project):
     try:
@@ -142,13 +154,27 @@ def convergence(project,experiment_id,output_dir,cancel=None):
     p=validate(project);e=next((x for x in p.experiments if x.id==experiment_id),None)
     if not isinstance(e,WaveScene):raise DomainError("convergence requires scalar wave experiment")
     g=e.grid;out=Path(output_dir);out.mkdir(parents=True,exist_ok=False)
-    records=[]
+    records=[];reference=None
     for name,pitch in (("base",1.),("window",1.),("pitch",.5)):
         data=p.model_dump(mode="json");target=next(x for x in data["experiments"] if x["id"]==experiment_id)
         scale=1 if name=="base" else 2
         target["grid"].update(nx=g.nx*scale,ny=g.ny*scale,dx_m=g.dx_m*pitch,dy_m=g.dy_m*pitch)
         r=run(validate(data),experiment_id,out/name,cancel)
-        records.append({"case":name,"metrics":r.record["metrics"],"valid":r.manifest["solver_valid"]})
+        final=list(r.arrays)[-1];f=r.intensity(final)
+        comparison=None
+        if reference is None:reference=f
+        else:
+            from scipy.interpolate import RegularGridInterpolator
+            from .numeric import axes
+            x,y=axes(reference.grid);xx,yy=axes(f.grid)
+            ix=np.flatnonzero((x>=xx[0])&(x<=xx[-1]));iy=np.flatnonzero((y>=yy[0])&(y<=yy[-1]))
+            if len(ix) and len(iy):
+                X,Y=np.meshgrid(x[ix],y[iy])
+                samples=RegularGridInterpolator((yy,xx),f.values,bounds_error=True)(np.stack((Y,X),axis=-1))
+                original=reference.values[np.ix_(iy,ix)];denom=np.linalg.norm(samples)
+                comparison={"relative_intensity_l2":float(np.linalg.norm(original-samples)/denom) if denom else None,
+                            "overlap_fraction":float(original.size/reference.values.size),"comparison":"linear intensity sampling on overlapping physical coordinates"}
+        records.append({"case":name,"metrics":r.record["metrics"],"valid":r.manifest["solver_valid"],"grid":f.grid.model_dump(),"comparison_to_base":comparison})
     atomic_write(out/"comparison.json",canonical(records))
     return records
 

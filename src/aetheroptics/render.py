@@ -25,12 +25,18 @@ def figure(result,plane=None,reveal=1.,size=(12,6.75),dpi=160,scale="linear"):
             elif k=="prism":p=np.mean(obj["vertices"],axis=0)
             else:p=np.mean([obj["a"],obj["b"]],axis=0)
             ax.annotate(obj["id"],p,xytext=(4,4),textcoords="offset points",fontsize=8)
+        from matplotlib.collections import LineCollection
         rows=r["segments"];count=len(rows)*max(0.,min(1.,reveal))
-        for i,row in enumerate(rows):
-            f=max(0.,min(1.,count-i))
-            if f<=0:break
+        # Display-only deterministic decimation; raw records/ledgers are untouched.
+        total=int(np.ceil(count));indices=np.arange(total)
+        if total>4000:indices=np.unique(np.linspace(0,total-1,4000,dtype=int))
+        lines=[];colors=[]
+        for i in indices:
+            row=rows[i];f=max(0.,min(1.,count-i))
             p=np.array(row["start_m"]);q=p+f*(np.array(row["end_m"])-p)
-            ax.plot([p[0],q[0]],[p[1],q[1]],color="#b15d16",lw=.8,alpha=.25+.65*min(1.,row["power_W"]**.25))
+            lines.append([p,q]);colors.append((.70,.36,.09,.25+.65*min(1.,row["power_W"]**.25)))
+        if lines:ax.add_collection(LineCollection(lines,colors=colors,linewidths=.8))
+        if total>4000:ax.text(.01,.98,f"Display sample: {len(indices)}/{total} segments; full ledger retained",transform=ax.transAxes,va="top",fontsize=8)
         z0,z1,x0,x1=e["bounds_m"];ax.set(xlim=(z0,z1),ylim=(x0,x1),xlabel="z (m)",ylabel="x (m)",title="Planar optical bench");ax.set_aspect("equal",adjustable="box");ax.axhline(0,color=".7",ls="--",lw=.6)
         if r["detectors"]:
             for name,d in r["detectors"].items():
@@ -48,7 +54,7 @@ def figure(result,plane=None,reveal=1.,size=(12,6.75),dpi=160,scale="linear"):
         unit="W/m²" if f.normalization=="power_W" else "normalized intensity"
         if scale=="phase" and r.get("representation")!="intensity_grid":
             u=result.field(plane).values
-            image=np.ma.masked_where(np.abs(u)<=np.max(np.abs(u))*1e-12,np.angle(u));label="Phase (rad)";cmap="twilight"
+            image=np.ma.masked_where(~result.phase_mask(plane),np.angle(u));label="Phase (rad)";cmap="twilight"
         elif scale=="log":
             peak=I.max();image=10*np.log10(np.maximum(I/peak,1e-8)) if peak else np.full(I.shape,-80.);label="Relative intensity (dB; floor −80)";cmap="magma"
         else:image=I;label=unit;cmap="magma"

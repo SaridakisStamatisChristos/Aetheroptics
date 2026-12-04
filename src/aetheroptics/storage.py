@@ -1,4 +1,5 @@
 import hashlib, json, os, tempfile, shutil
+from contextlib import contextmanager
 from pathlib import Path
 from .models import Project
 from .errors import SchemaError, ExportError, Cancelled, ResourceLimitError
@@ -21,11 +22,33 @@ def file_digest(path):
 def project_hash(p):
     return digest(canonical(p.model_dump(mode="json",exclude={"view"})))
 
+def strict_json(data):
+    def pairs(items):
+        result={}
+        for key,value in items:
+            if key in result:raise SchemaError("duplicate JSON key: "+key)
+            result[key]=value
+        return result
+    def constant(value):raise SchemaError("nonfinite JSON value: "+value)
+    return json.loads(data,object_pairs_hook=pairs,parse_constant=constant)
+
+@contextmanager
+def project_lock(path):
+    p=Path(path);p.parent.mkdir(parents=True,exist_ok=True)
+    lock=p.with_name(p.name+".lock")
+    try:fd=os.open(lock,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    except FileExistsError as e:raise ExportError("project writer lock exists; verify the other writer has stopped before clearing "+str(lock)) from e
+    try:
+        with os.fdopen(fd,"wb") as stream:stream.write(str(os.getpid()).encode());stream.flush();os.fsync(stream.fileno())
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
 def load_project(path):
     try:
         with open(path,"rb") as f: data=f.read(MAX_PROJECT_BYTES+1)
         if len(data)>MAX_PROJECT_BYTES: raise SchemaError("project exceeds file size cap")
-        project=Project.model_validate_json(data)
+        project=Project.model_validate(strict_json(data))
         from .models import RayScene
         from .rays import validate_geometry
         for e in project.experiments:
@@ -53,14 +76,15 @@ def save_project(p,path):
     from .sdk import validate
     checked=validate(p)
     p=Path(path)
-    if p.exists():
-        # Preserve the last valid revision, never replace the backup with malformed data.
-        with p.open("rb") as f:old=f.read(MAX_PROJECT_BYTES+1)
-        if len(old)>MAX_PROJECT_BYTES:raise SchemaError("existing project exceeds size limit")
-        try:Project.model_validate_json(old)
-        except ValidationError:raise SchemaError("existing project invalid; recover or save to a new path")
-        atomic_write(str(p)+".bak",old,overwrite=True)
-    atomic_write(p,canonical(checked.model_dump(mode="json")),overwrite=True)
+    with project_lock(p):
+        if p.exists():
+            if p.is_symlink():raise ExportError("refusing to replace linked project")
+            with p.open("rb") as f:old=f.read(MAX_PROJECT_BYTES+1)
+            if len(old)>MAX_PROJECT_BYTES:raise SchemaError("existing project exceeds size limit")
+            try:validate(strict_json(old))
+            except (ValidationError,ValueError):raise SchemaError("existing project invalid; recover or save to a new path")
+            atomic_write(str(p)+".bak",old,overwrite=True)
+        atomic_write(p,canonical(checked.model_dump(mode="json")),overwrite=True)
 
 def seal_run(path,manifest,arrays,cancel=None):
     import numpy as np
@@ -94,13 +118,13 @@ def inspect_run(path,load_arrays=True):
     import numpy as np
     p=Path(path)
     try:
+        if p.is_symlink() or (p/"manifest.json").is_symlink() or (p/"manifest.sha256").is_symlink():raise ExportError("unsafe manifest link")
         with (p/"manifest.json").open("rb") as f: raw=f.read(64*1024**2+1)
         if len(raw)>64*1024**2: raise ExportError("manifest exceeds cap")
-        if (p/"manifest.json").is_symlink() or (p/"manifest.sha256").is_symlink():raise ExportError("unsafe manifest link")
         with (p/"manifest.sha256").open("rb") as f: checksum=f.read(65)
         if checksum!=digest(raw).encode("ascii"):
             raise ExportError("run manifest hash mismatch")
-        m=json.loads(raw)
+        m=strict_json(raw)
         canonical(m)
         if m["schema_version"]!="1.0.0" or m["status"]!="COMPLETED": raise ExportError("not a completed supported run")
         if m.get("configuration_sha256")!=digest(canonical(m["configuration"])): raise ExportError("configuration hash mismatch")
@@ -137,6 +161,8 @@ def pending_runs(parent):
 
 def recover_project(path):
     p=Path(path);backup=Path(str(p)+".bak")
-    project=load_project(backup)
-    atomic_write(p,canonical(project.model_dump(mode="json")),overwrite=True)
+    with project_lock(p):
+        project=load_project(backup)
+        if p.is_symlink():raise ExportError("refusing to replace linked project")
+        atomic_write(p,canonical(project.model_dump(mode="json")),overwrite=True)
     return project
