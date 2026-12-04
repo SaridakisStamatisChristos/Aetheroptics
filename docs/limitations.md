@@ -1,0 +1,2 @@
+# Acceptance boundaries
+The branch contains a working implementation candidate, not an independently verified v1.0 release. Read the requirement ledger. Current editor uses typed JSON inspector and basic drag/undo; advanced visual editing and analysis gates require further verification. No 3-D prescription, Maxwell solver, arbitrary coherent ray-to-wave mapping, coatings or G–L features. Platform-specific resolved dependency hashes, independent external package comparisons, full OS GUI/visual review and benchmark evidence remain release obligations.
