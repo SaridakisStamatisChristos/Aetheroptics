@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt,QObject,QThread,Signal,Slot,QSettings
 from PySide6.QtGui import QAction,QKeySequence,QUndoStack,QUndoCommand
 from PySide6.QtWidgets import (QApplication,QMainWindow,QDockWidget,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,
     QPushButton,QListWidget,QComboBox,QLabel,QLineEdit,QPlainTextEdit,QFileDialog,QMessageBox,
-    QProgressBar,QTabWidget,QTreeWidget,QTreeWidgetItem,QInputDialog,QSplitter,QScrollArea,QAbstractItemView,QCheckBox,QSlider,QTableWidget,QTableWidgetItem)
+    QProgressBar,QTabWidget,QTreeWidget,QTreeWidgetItem,QInputDialog,QSplitter,QScrollArea,QAbstractItemView,QCheckBox,QSlider,QTableWidget,QTableWidgetItem,QDialog,QDialogButtonBox)
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from matplotlib.figure import Figure
 from .sdk import run,sweep,load_project,validate,save_project,open_run,export
@@ -15,8 +15,16 @@ from .render import figure
 from .models import Project
 from .storage import project_hash
 from .exporters import render_video
+from .property_editor import PropertyForm
 
-def default_project():
+def default_project(mode="ray"):
+    if mode!="ray":
+        e={"id":"experiment","mode":mode}
+        if mode=="scalar_wave":e.update(source={"kind":"gaussian","waist_m":.0002},grid={"nx":256,"ny":256,"dx_m":5e-6,"dy_m":5e-6},planes=[{"id":"screen","kind":"detector","z_m":.05}])
+        elif mode=="polarization":e.update(elements=[{"id":"analyzer","kind":"polarizer","angle_rad":.5}])
+        elif mode=="paraxial":e.update(steps=[{"kind":"space","distance_m":.3},{"kind":"lens","focal_m":.1}])
+        else:raise ValueError("unsupported experiment mode")
+        return validate({"project_id":"untitled","title":"Untitled "+mode,"experiments":[e]})
     return validate({"project_id":"untitled","title":"Untitled optical bench","experiments":[{
         "id":"bench","mode":"ray","bounds_m":[-.2,.4,-.15,.15],
         "sources":[{"id":"source","kind":"collimated_line","p":[-.1,0],"width_m":.04,"count":21}],
@@ -71,8 +79,10 @@ class Studio(QMainWindow):
         self.snap=QCheckBox("Snap translation to 1 mm");l.addWidget(self.snap)
         self.dock("Components",left,Qt.DockWidgetArea.LeftDockWidgetArea)
         self.inspector=QPlainTextEdit();self.inspector.setMaximumBlockCount(1000)
-        right=QWidget();l=QVBoxLayout(right);l.addWidget(QLabel("Selected component (SI)"));l.addWidget(self.inspector)
+        right=QWidget();l=QVBoxLayout(right)
+        self.property_tabs=QTabWidget();self.properties=PropertyForm();self.property_tabs.addTab(self.properties,"Properties");self.property_tabs.addTab(self.inspector,"SI JSON");l.addWidget(self.property_tabs)
         b=QPushButton("Apply component");b.clicked.connect(self.apply_component);l.addWidget(b)
+        b=QPushButton("Experiment settings");b.clicked.connect(self.edit_settings);l.addWidget(b)
         self.plane=QComboBox();self.plane.currentIndexChanged.connect(self.redraw);l.addWidget(QLabel("Computed plane"));l.addWidget(self.plane)
         self.scale=QComboBox();self.scale.addItems(["linear","log","phase"]);self.scale.currentTextChanged.connect(self.redraw);l.addWidget(QLabel("Field display"));l.addWidget(self.scale)
         self.probe=QLabel("Click a computed field to probe.");self.probe.setWordWrap(True);l.addWidget(self.probe)
@@ -131,11 +141,11 @@ class Studio(QMainWindow):
     def refresh_objects(self):
         e=self.current();mode=e.mode;self.palette.clear()
         kinds={"ray":["single","point_fan","collimated_line","mirror","interface","lens","stop","detector","circle","prism"],
-               "scalar_wave":["detector","slit","double_slit","circle","annulus","rectangle","amplitude_grating","phase_grating","lens"],
-               "polarization":["polarizer","quarter_wave","half_wave","retarder"],"paraxial":["space","lens","surface","interface"]}
+               "scalar_wave":["detector","slit","double_slit","circle","annulus","rectangle","amplitude_grating","phase_grating","lens","source-component"],
+               "polarization":["polarizer","quarter_wave","half_wave","retarder","ensemble-mode"],"paraxial":["space","lens","surface","interface"]}
         self.palette.addItems(kinds[mode]);self.objects.clear()
         data=self.current_dict(self.data())
-        for field in ("sources","elements","planes","steps","components"):
+        for field in ("sources","elements","planes","steps","components","ensemble"):
             for i,obj in enumerate(data.get(field,[])):
                 self.objects.addItem(f"{field}:{i}  {obj.get('id',obj.get('kind','source'))}")
         if self.objects.count():self.objects.setCurrentRow(0)
@@ -149,16 +159,27 @@ class Studio(QMainWindow):
         sel=self.selection()
         if sel:
             field,i=sel;obj=self.current_dict(self.data())[field][i];self.selected_id=obj.get("id")
-            self.inspector.setPlainText(json.dumps(obj,indent=2))
-        else:self.inspector.clear();self.selected_id=None
+            self.inspector.setPlainText(json.dumps(obj,indent=2));self.properties.set_values(obj)
+        else:self.inspector.clear();self.properties.set_values({});self.selected_id=None
 
     def apply_component(self):
         sel=self.selection()
         if not sel:return
         try:
-            data=self.data();field,i=sel;self.current_dict(data)[field][i]=json.loads(self.inspector.toPlainText())
+            data=self.data();field,i=sel;self.current_dict(data)[field][i]=self.properties.values() if self.property_tabs.currentIndex()==0 else json.loads(self.inspector.toPlainText())
             self.commit(data,"Edit optical component")
         except Exception as e:self.error(e)
+
+    def edit_settings(self):
+        data=self.data();e=self.current_dict(data)
+        settings={k:v for k,v in e.items() if k not in ("id","mode","elements","sources","planes","steps","components","ensemble")}
+        dialog=QDialog(self);dialog.setWindowTitle("Experiment settings (SI internally)");dialog.resize(500,500)
+        layout=QVBoxLayout(dialog);form=PropertyForm();form.set_values(settings);layout.addWidget(form)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons)
+        if dialog.exec():
+            try:e.update(form.values());self.commit(data,"Edit experiment settings")
+            except Exception as exc:self.error(exc)
 
     def apply_json(self):
         try:self.commit(json.loads(self.editor.toPlainText()),"Edit project source")
@@ -179,10 +200,15 @@ class Studio(QMainWindow):
                     if kind=="circle":obj.update(center=[z,x],radius_m=h/2)
                     else:obj.update(vertices=[[z-h/2,x-h/2],[z+h/2,x],[z-h/2,x+h/2]])
         elif mode=="scalar_wave":
+            if kind=="source-component":
+                field="components";obj={"id":ident,"source":copy.deepcopy(e["source"]),"phase_rad":0.,"weight":1.}
+                e[field].append(obj);self.commit(data,"Insert source component");return
             field="planes";obj={"id":ident,"kind":kind,"z_m":e["planes"][-1]["z_m"] if e["planes"] else 0.}
             if kind!="detector" and e["propagation"]["method"] in ("fraunhofer","focal_plane"):
                 obj["z_m"]=0.;e[field].insert(0,obj);self.commit(data,"Insert pupil element");return
-        elif mode=="polarization":field="elements";obj={"id":ident,"kind":kind,"angle_rad":0.}
+        elif mode=="polarization":
+            if kind=="ensemble-mode":field="ensemble";obj={"id":ident,"vector":[[1.,0.],[0.,0.]],"weight":1.}
+            else:field="elements";obj={"id":ident,"kind":kind,"angle_rad":0.}
         else:field="steps";obj={"kind":kind,"distance_m":.1}
         e[field].append(obj);self.commit(data,"Insert "+kind)
 
@@ -290,6 +316,12 @@ class Studio(QMainWindow):
                         return np.linalg.norm(p-a-v*np.clip((p-a)@v/max(v@v,1e-30),0,1))
                     hit=min(rows,key=dist);events=[e for e in self.result.record["events"] if e["ray_id"]==hit["id"]]
                     self.probe.setText(f"{hit['id']}: {hit['power_W']:.5g} W; OPL {hit['opl_m']:.5g} m; "+str(events))
+                    for line in list(event.inaxes.lines):
+                        if line.get_gid()=="selected-ray":line.remove()
+                    for row in rows:
+                        if row["source_id"]==hit["source_id"] and (hit["id"].startswith(row["id"]) or row["id"].startswith(hit["id"])):
+                            xy=np.array([row["start_m"],row["end_m"]]);line,=event.inaxes.plot(xy[:,0],xy[:,1],color="#007f99",lw=2,zorder=10);line.set_gid("selected-ray")
+                    self.canvas.draw_idle()
 
     def release_plot(self,event):
         if self.drag is None:return
@@ -331,7 +363,7 @@ class Studio(QMainWindow):
         if revision!=self.revision or (self.stop and self.stop.is_set()):self.statusBar().showMessage("Stale or cancelled result discarded");return
         if error:self.statusBar().showMessage(error);self.diagnostics.setPlainText(error);return
         if hasattr(result,"manifest"):
-            self.result=result;self.history.append(result);self.runs.addItem(result.manifest["experiment_id"]+" • "+result.manifest["run_id"][:8]);self.runs.setCurrentRow(len(self.history)-1)
+            self.add_history(result)
         elif isinstance(result,dict) and "timeline" in result:
             self.timeline=result["timeline"];self.timeline_slider.setRange(0,len(self.timeline)-1);self.timeline_slider.setValue(0);self.preview_frame(0)
         elif isinstance(result,list):
@@ -353,6 +385,13 @@ class Studio(QMainWindow):
         self.plane.blockSignals(False);record=r.record
         self.diagnostics.setPlainText(json.dumps({k:v for k,v in record.items() if k not in ("segments","events")},indent=2,ensure_ascii=False));self.redraw()
 
+    def add_history(self,result):
+        self.history.append(result);self.runs.blockSignals(True)
+        self.runs.addItem(result.manifest["experiment_id"]+" • "+result.manifest["run_id"][:8])
+        while len(self.history)>1 and (len(self.history)>32 or sum(r.memory_bytes for r in self.history)>256*1024**2):
+            self.history.pop(0);self.runs.takeItem(0)
+        self.runs.blockSignals(False);self.runs.setCurrentRow(len(self.history)-1);self.show_result(result)
+
     def select_run(self,index):
         if 0<=index<len(self.history):self.show_result(self.history[index])
 
@@ -369,7 +408,7 @@ class Studio(QMainWindow):
     def open_history(self):
         path=QFileDialog.getExistingDirectory(self,"Open sealed run")
         if path:
-            try:r=open_run(path);self.history.append(r);self.runs.addItem(r.manifest["experiment_id"]);self.runs.setCurrentRow(len(self.history)-1)
+            try:self.add_history(open_run(path))
             except Exception as e:self.error(e)
 
     def pin_reference(self):
@@ -441,9 +480,10 @@ class Studio(QMainWindow):
 
     def export_dialog(self):
         if self.result is None:self.error("Compute a result first");return
-        fmt,ok=QInputDialog.getItem(self,"Export","Format",["svg","png","csv","json","npz"],0,False)
+        fmt,ok=QInputDialog.getItem(self,"Export","Format",["svg","png","csv","json","npz","events","detector","metrics"],0,False)
         if not ok:return
-        path,_=QFileDialog.getSaveFileName(self,"Export","result."+fmt,f"{fmt.upper()} (*.{fmt})")
+        suffix="csv" if fmt in ("events","detector","metrics") else fmt
+        path,_=QFileDialog.getSaveFileName(self,"Export","result."+suffix,f"{suffix.upper()} (*.{suffix})")
         if path:
             try:export(self.result,fmt,path,plane=self.plane.currentText() or None)
             except Exception as e:self.error(e)
@@ -456,7 +496,9 @@ class Studio(QMainWindow):
         return True
 
     def new_project(self):
-        if self.maybe_save():self.path=None;self.apply_revision(default_project());self.undo_stack.clear();self.undo_stack.setClean()
+        if not self.maybe_save():return
+        mode,ok=QInputDialog.getItem(self,"New optical project","Model",["ray","scalar_wave","polarization","paraxial"],0,False)
+        if ok:self.path=None;self.apply_revision(default_project(mode));self.undo_stack.clear();self.undo_stack.setClean()
 
     def open_project(self):
         if not self.maybe_save():return
