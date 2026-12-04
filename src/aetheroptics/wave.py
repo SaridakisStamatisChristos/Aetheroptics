@@ -88,8 +88,8 @@ def propagate(u,g,wavelength_m,n,z,method="asm",padding=1,evanescent="decay",sup
         outg=Grid(nx=nx,ny=ny,dx_m=lam*z/(nx*g.dx_m),dy_m=lam*z/(ny*g.dy_m))
         xx,yy=axes(outg);X,Y=np.meshgrid(xx,yy)
         # focal_plane: field in back focal plane of ideal Fourier-transform lens,
-        # input referenced to front focal plane; phase is constant.
-        phase=np.exp(1j*k*z) if method=="focal_plane" else np.exp(1j*k*z+1j*k*(X**2+Y**2)/(2*z))
+        # input referenced to front focal plane; z parameter is f, total axial path 2f.
+        phase=np.exp(2j*k*z) if method=="focal_plane" else np.exp(1j*k*z+1j*k*(X**2+Y**2)/(2*z))
         out=F*phase/(1j*lam*z)
         if method=="fraunhofer" and fresnel_number>.1:warnings.append("FAR_FIELD_REGIME")
         if spectral_quantile(lam*np.sqrt(f2),weights)>.2:warnings.append("HIGH_ANGLE")

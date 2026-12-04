@@ -44,8 +44,13 @@ class Result:
         f=self.field(plane);return profile(f.values,f.grid,axis,at_m)
 
 def validate(project):
-    try:return Project.model_validate(project.model_dump(mode="json") if isinstance(project,Project) else project)
-    except ValidationError as e:raise SchemaError(str(e)) from e
+    try:
+        p=Project.model_validate(project.model_dump(mode="json") if isinstance(project,Project) else project)
+        from .rays import validate_geometry
+        for e in p.experiments:
+            if isinstance(e,RayScene):validate_geometry(e)
+        return p
+    except (ValidationError,DomainError) as e:raise SchemaError(str(e)) from e
 
 def check_cancel(cancel):
     if cancel and cancel():raise Cancelled("cancelled")

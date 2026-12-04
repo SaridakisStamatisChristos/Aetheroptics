@@ -73,13 +73,33 @@ def overlap(a,b,eps):
             if max(x)<min(y)-eps or max(y)<min(x)-eps:return False
     return True
 
-def trace(scene,materials,cancel=None,progress=None):
+def validate_geometry(scene):
     z0,z1,x0,x1=scene.bounds_m
     eps=max(1e-12,1e-10*max(z1-z0,x1-x0))
     solids=[e for e in scene.elements if isinstance(e,(Circle,Prism))]
+    def inside_bounds(p):return z0-eps<=p[0]<=z1+eps and x0-eps<=p[1]<=x1+eps
+    for obj in scene.elements:
+        if isinstance(obj,Circle):
+            p=np.asarray(obj.center);r=obj.radius_m
+            if r<=eps or not all(inside_bounds(p+q) for q in ([r,0],[-r,0],[0,r],[0,-r])):
+                raise DomainError("circle exceeds trace domain or minimum feature size",obj.id)
+        elif isinstance(obj,Prism):
+            if not all(inside_bounds(p) for p in obj.vertices) or min(math.dist(a,b) for a,b in zip(obj.vertices,obj.vertices[1:]+obj.vertices[:1]))<=eps:
+                raise DomainError("prism exceeds trace domain or minimum feature size",obj.id)
+        elif not inside_bounds(obj.a) or not inside_bounds(obj.b) or math.dist(obj.a,obj.b)<=eps:
+            raise DomainError("segment exceeds trace domain or minimum feature size",obj.id)
     for i,a in enumerate(solids):
         for b in solids[i+1:]:
-            if overlap(a,b,eps):raise DomainError("overlapping or touching dielectric solids")
+            if overlap(a,b,eps):raise DomainError("overlapping or touching dielectric solids",a.id)
+    for src in scene.sources:
+        for obj in solids:
+            if boundary_distance(obj,src.p)<=eps:raise DomainError("source on dielectric boundary",src.id)
+            if contains(obj,src.p,eps) and src.medium_id!=obj.inside:raise DomainError("invalid source medium",src.id)
+    return eps,solids
+
+def trace(scene,materials,cancel=None,progress=None):
+    z0,z1,x0,x1=scene.bounds_m
+    eps,solids=validate_geometry(scene)
     # Reject ambiguous boundaries at launch.
     q=deque();ledger={k:0. for k in ("source_power","escaped","absorbed","terminal_detectors","pruned","unresolved")}
     per_source={s.id:{k:0. for k in ledger} for s in scene.sources}

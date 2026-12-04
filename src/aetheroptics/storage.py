@@ -25,8 +25,13 @@ def load_project(path):
     try:
         with open(path,"rb") as f: data=f.read(MAX_PROJECT_BYTES+1)
         if len(data)>MAX_PROJECT_BYTES: raise SchemaError("project exceeds file size cap")
-        return Project.model_validate_json(data)
-    except (OSError,ValidationError) as e:
+        project=Project.model_validate_json(data)
+        from .models import RayScene
+        from .rays import validate_geometry
+        for e in project.experiments:
+            if isinstance(e,RayScene):validate_geometry(e)
+        return project
+    except (OSError,ValidationError,ValueError) as e:
         raise SchemaError(str(e)) from e
 
 def atomic_write(path,data,overwrite=False):
@@ -46,7 +51,14 @@ def atomic_write(path,data,overwrite=False):
 def save_project(p,path):
     # Revalidate before replacement.
     checked=Project.model_validate(p.model_dump(mode="json"))
-    atomic_write(path,canonical(checked.model_dump(mode="json")),overwrite=True)
+    p=Path(path)
+    if p.exists():
+        # Preserve the last valid revision, never replace the backup with malformed data.
+        old=p.read_bytes()
+        try:Project.model_validate_json(old)
+        except ValidationError:raise SchemaError("existing project invalid; recover or save to a new path")
+        atomic_write(str(p)+".bak",old,overwrite=True)
+    atomic_write(p,canonical(checked.model_dump(mode="json")),overwrite=True)
 
 def seal_run(path,manifest,arrays,cancel=None):
     import numpy as np
@@ -64,7 +76,9 @@ def seal_run(path,manifest,arrays,cancel=None):
             with f.open("wb") as out: np.save(out,a,allow_pickle=False);out.flush();os.fsync(out.fileno())
             records[f.name]={"sha256":file_digest(f),"shape":list(a.shape),"dtype":str(a.dtype)}
         manifest={**manifest,"files":records}
-        atomic_write(staging/"manifest.json",canonical(manifest))
+        raw=canonical(manifest)
+        atomic_write(staging/"manifest.sha256",digest(raw).encode("ascii"))
+        atomic_write(staging/"manifest.json",raw)
         if cancel and cancel(): raise Cancelled("run cancelled")
         if p.exists(): raise ExportError("run destination exists")
         # Destination is required absent; rename is atomic within filesystem.
@@ -80,6 +94,8 @@ def inspect_run(path,load_arrays=True):
     try:
         with (p/"manifest.json").open("rb") as f: raw=f.read(64*1024**2+1)
         if len(raw)>64*1024**2: raise ExportError("manifest exceeds cap")
+        if (p/"manifest.sha256").read_text(encoding="ascii").strip()!=digest(raw):
+            raise ExportError("run manifest hash mismatch")
         m=json.loads(raw)
         canonical(m)
         if m["schema_version"]!="1.0.0" or m["status"]!="COMPLETED": raise ExportError("not a completed supported run")
@@ -109,3 +125,13 @@ def inspect_run(path,load_arrays=True):
     except (OSError,KeyError,ValueError,TypeError) as e:
         if isinstance(e,(ExportError,ResourceLimitError)): raise
         raise ExportError(str(e)) from e
+
+def pending_runs(parent):
+    """Report only incomplete owned staging directories, without deleting anything."""
+    return tuple(p for p in sorted(Path(parent).glob(".aopt-run-*")) if p.is_dir() and not p.is_symlink())
+
+def recover_project(path):
+    p=Path(path);backup=Path(str(p)+".bak")
+    project=load_project(backup)
+    atomic_write(p,canonical(project.model_dump(mode="json")),overwrite=True)
+    return project
